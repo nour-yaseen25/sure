@@ -33,11 +33,14 @@ module InvestmentZakat
       @account_values = []
 
       @accounts = self.class.accounts_for(user).includes(:accountable).order(:name, :id).to_a
+      @balances = Balance.where(account_id: accounts.map(&:id), date: date).index_by { |balance| [ balance.account_id, balance.currency ] }
+      @holdings = Holding.where(account_id: accounts.map(&:id), date: date).where.not(qty: 0).includes(:security, :account).group_by(&:account_id)
+      @valuation.preload(@holdings.values.flatten.map(&:security_id).uniq)
       accounts.each { |account| assess_account(account) }
     end
 
     def self.accounts_for(user)
-      user.family.accounts.accessible_by(user).where(accountable_type: %w[Investment Crypto])
+      user.family.accounts.accessible_by(user).where(accountable_type: "Investment")
     end
 
     def self.holdings_for(account, date)
@@ -58,14 +61,26 @@ module InvestmentZakat
       rows.sum { |row| row.decision.status == :not_due ? 0 : row.decision.wealth || 0 }
     end
 
+    def provisional_zakat
+      amounts = rows.filter_map do |row|
+        decision = row.decision
+        decision.potential_zakat unless decision.status == :not_due || decision.methodology == :income_only
+      end
+      amounts.sum if amounts.any?
+    end
+
+    def outstanding_count
+      rows.count { |row| !%i[calculated not_due].include?(row.decision.status) } + cash_contributions.size
+    end
+
     private
       def assess_account(account)
         category = Classification.account(account)
         ownership = @ownership[account.id]
-        balance = account.balances.find_by(date: date, currency: account.currency)
+        balance = @balances[[ account.id, account.currency ]]
         quote = balance && @valuation.convert(balance.end_balance, balance.currency, source: "balances")
         account_values << quote
-        holdings = self.class.holdings_for(account, date).to_a
+        holdings = @holdings.fetch(account.id, [])
 
         if category == :crypto || (category != :unclassified && @evidence.dig(account.id, :wrapper_verified) != true)
           rows << review(account, category, quote, :unsupported, :account_terms, ownership)

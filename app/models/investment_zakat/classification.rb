@@ -1,5 +1,6 @@
 module InvestmentZakat
   class Classification
+    VANGUARD_BND = "https://investor.vanguard.com/investment-products/etfs/profile/bnd".freeze
     SUBCLASSES = {
       "stock" => :equity, "etf" => :equity_fund, "mutual_fund" => :equity_fund,
       "bond" => :bond, "precious_metal" => :metal, "cryptocurrency" => :crypto,
@@ -32,8 +33,22 @@ module InvestmentZakat
     def self.security(security)
       return :synthetic_cash if security.cash?
       return :crypto if security.crypto?
+      return :bond_fund if issuer_source(security) || (fund?(security) && security.asset_class == "fixed_income")
+      return :fund if fund?(security) && security.asset_class != "equity"
 
       SUBCLASSES.fetch(security.asset_sub_class, :unclassified)
+    end
+
+    def self.issuer_source(security)
+      if security.ticker == "BND" && (security.exchange_operating_mic == "XNAS" ||
+          security.name.to_s.match?(/\bVanguard\s+Total Bond Market\b/i))
+        VANGUARD_BND
+      end
+    end
+
+    def self.fund?(security)
+      %w[etf mutual_fund].include?(security.asset_sub_class) ||
+        security.name.to_s.match?(/\b(?:ETF|mutual fund|index fund|bond fund)\b/i)
     end
 
     def self.confirmable_stock?(security)

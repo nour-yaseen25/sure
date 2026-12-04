@@ -43,6 +43,8 @@ class InvestmentZakat::RulesTest < ActiveSupport::TestCase
     evidence = { principal: 1000.to_d, permissible_returns: 25.to_d, recoverable: true, source: "contract", hawl_due_on: @date }
     assert_equal 1025.to_d, assess(category: :deposit, evidence: evidence).wealth
     assert_equal 1000.to_d, assess(category: :bond, evidence: evidence).wealth
+    assert_equal :missing_data, assess(category: :bond_fund, estimate: true, evidence: evidence).status
+    assert_equal 1000.to_d, assess(category: :bond_fund, evidence: evidence.merge(bond_fund_composition_verified: true)).wealth
     assert_equal :missing_data, assess(category: :bond, evidence: evidence.merge(recoverable: false)).status
   end
 

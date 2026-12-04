@@ -82,6 +82,15 @@ class InvestmentZakat::AssessmentTest < ActiveSupport::TestCase
     end
   end
 
+  test "recognizes a verified Vanguard bond ETF and excludes crypto accounts" do
+    bnd = Security.create!(ticker: "BND", name: "Vanguard Total Bond Market ETF", exchange_operating_mic: "XNAS")
+    @account.holdings.create!(security: bnd, date: @date, currency: "USD", qty: 2, price: 75, amount: 150)
+    assessment = assess
+    assert_equal :bond_fund, assessment.rows.find { |row| row.holding&.security == bnd }.category
+    assert_not InvestmentZakat::Classification.confirmable_stock?(bnd)
+    assert assessment.accounts.all?(&:investment?)
+  end
+
   private
     def assess(ownership: { @account.id => 0.5.to_d })
       InvestmentZakat::Assessment.new(user: @user, date: @date, purposes: { @key => "trading" }, ownership: ownership,

@@ -19,10 +19,10 @@ module InvestmentZakat
     # currency. An absent fact stays unknown, including an absent ownership share.
     def assess(category:, market_value:, date:, ownership:, purpose: nil, evidence: {})
       return Decision.new(:unsupported, :profile, nil, nil, nil) unless @profile == "shafii"
-      return Decision.new(:unsupported, category, nil, nil, nil) unless %i[equity equity_fund deposit bond].include?(category)
+      return Decision.new(:unsupported, category, nil, nil, nil) unless %i[equity equity_fund deposit bond bond_fund].include?(category)
       return Decision.new(:needs_confirmation, :ownership, nil, nil, nil) unless positive_fraction?(ownership)
 
-      decision = if %i[deposit bond].include?(category)
+      decision = if %i[deposit bond bond_fund].include?(category)
         principal(category, evidence)
       else
         equity(category, market_value, purpose, evidence)
@@ -79,6 +79,10 @@ module InvestmentZakat
       end
 
       def principal(category, evidence)
+        if category == :bond_fund && evidence[:bond_fund_composition_verified] != true
+          return Decision.new(:missing_data, :bond_fund, nil, nil, nil)
+        end
+
         unless evidence[:recoverable] == true && nonnegative?(evidence[:principal]) && evidence[:source].present?
           return Decision.new(:missing_data, :recoverable_principal, nil, nil, nil)
         end

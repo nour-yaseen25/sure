@@ -7,7 +7,37 @@ en:
       date: Assessment date
       assess: View assessment
       known_value: Known investment value
-      identified_wealth: Identified investment wealth
+      identified_wealth: Assessed zakatable wealth
+      provisional: Provisional Zakat
+      outstanding: Outstanding items
+      payable: Final payable status
+      pending_shared: Pending shared assessment
+      unavailable: Awaiting information
+      positions: Investments
+      instrument: Instrument
+      categories:
+        equity: Direct shares
+        equity_fund: Equity fund
+        bond_fund: Bond ETF / fund
+        fund: Fund
+        bond: Bond
+        deposit: Deposit
+        metal: Precious metal
+        retirement: Retirement account
+        review: Review required
+      status: Status
+      issuer: Vanguard fund classification
+      compare_title: Why Portfolio and Investment Zakat totals differ
+      compare: "Portfolio uses current balances, includes eligible crypto accounts, and can use recent FX rates. Investment Zakat uses investment accounts only and requires balance and FX records for %{date}. Brokerage cash is shown for future aggregation. Assessed wealth also reflects ownership and the applicable calculation basis."
+      bulk_ownership: Confirm ownership
+      ownership_mode: Apply to accounts without an ownership answer
+      joint_percent: Your share for jointly owned accounts (%)
+      confirm_ownership: I confirm this share for the accounts without individual answers.
+      ownership_exception: Leave this account for ownership review
+      ownership_modes:
+        full: Fully owned
+        joint: Jointly owned
+        exceptions: Enter individual ownership
       profile: Jurisprudential profile
       shafii: Shafi’i
       bulk_title: Equity investing purpose
@@ -56,6 +86,8 @@ en:
         snapshot_mismatch: The dated holdings and balance history do not reconcile.
         underlying_assets: Long-term shares use verified company-level zakatable assets. If the data is unavailable, an eligible estimate may be used.
         fund_composition: Confirm the fund’s underlying assets before applying an equity methodology.
+        bond_fund: This is a bond fund. Verified recoverable principal and the fund’s underlying terms are required.
+        fund: The fund composition needs verification before assessment.
         account_terms: This account needs a separate strategy or verified entitlement and contract terms.
         synthetic_cash: The provider reported cash as a position. Its overlap with brokerage cash requires review.
         negative_cash: A negative brokerage balance needs review before any liability treatment.
