@@ -1,4 +1,7 @@
-<div class="space-y-6 pb-6">
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+<div class="@container min-w-0 space-y-6 pb-6">
   <header class="space-y-2">
     <%= render DS::Link.new(text: t(".portfolio"), href: portfolio_path) %>
     <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
@@ -6,12 +9,21 @@
     <p class="text-sm text-secondary"><%= t(".pending") %></p>
   </header>
 
-  <%= styled_form_with url: investment_zakat_path, method: :get, class: "flex items-end gap-2" do |form| %>
+  <% if flash[:investment_zakat_error] %>
+    <%= render DS::Alert.new(message: flash[:investment_zakat_error], variant: :error, live: :alert) %>
+  <% elsif flash[:investment_zakat_saved] %>
+    <%= render DS::Alert.new(message: flash[:investment_zakat_saved], variant: :success, live: :status) %>
+  <% end %>
+  <% if flash[:investment_zakat_notice] %>
+    <%= render DS::Alert.new(message: flash[:investment_zakat_notice], variant: :info, live: :status) %>
+  <% end %>
+
+  <%= styled_form_with url: investment_zakat_path, method: :get, class: "flex flex-col gap-2 sm:flex-row sm:items-end" do |form| %>
     <%= form.date_field :date, label: t(".date"), value: @date, max: Date.current, required: true %>
     <%= render DS::Button.new(text: t(".assess"), type: "submit") %>
   <% end %>
 
-  <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+  <dl id="investment-zakat-summary" class="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5">
     <div class="rounded-xl bg-container p-4 shadow-border-xs">
       <dt class="text-sm text-secondary"><%= t(".known_value") %></dt>
       <dd class="privacy-sensitive text-primary"><%= @assessment.account_values.any? ? format_money(Money.new(@assessment.known_investment_value, @assessment.currency)) : t(".unavailable") %></dd>
@@ -34,47 +46,88 @@
     </div>
   </dl>
 
+  <%= render "charts" %>
+
   <%= render DS::Disclosure.new(title: t(".compare_title")) do %>
     <p class="text-sm text-secondary"><%= t(".compare", date: l(@date)) %></p>
   <% end %>
 
-  <%= styled_form_with url: investment_zakat_path(date: @date), method: :patch, scope: :answers, class: "space-y-4" do |form| %>
-    <fieldset class="space-y-2 rounded-xl bg-container p-4">
-      <legend class="font-medium text-primary"><%= t(".bulk_ownership") %></legend>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <%= form.select :ownership_mode, %w[full joint exceptions].map { |mode| [t(".ownership_modes.#{mode}"), mode] }, { label: t(".ownership_mode"), include_blank: t(".review_later") } %>
-        <%= form.number_field :joint_percent, label: t(".joint_percent"), min: "0.000001", max: 100, step: "0.000001", autocomplete: "off" %>
+  <%= styled_form_with url: investment_zakat_path(date: @date), method: :patch, scope: :answers,
+    class: "space-y-4", data: { turbo: false } do |form| %>
+    <% ownership = @answers.fetch("ownership", {}) %>
+    <% ownership_exceptions = Array(@answers["ownership_exceptions"]) %>
+    <% ownership_needed = @assessment.accounts.any? { |account| !ownership.key?(account.id) && !ownership_exceptions.include?(account.id) } %>
+    <% if @assessment.accounts.any? %>
+    <%= render DS::Card.new(class: "min-w-0 gap-3 [&:has(option[value=joint]:checked)_.joint-ownership]:block") do %>
+      <h2 class="font-medium text-primary"><%= t(".bulk_ownership") %></h2>
+      <p class="text-sm text-secondary"><%= t(".saved_ownership", count: @answers.fetch("ownership", {}).size) %></p>
+      <% if ownership_needed %>
+      <div class="grid min-w-0 gap-3 sm:grid-cols-2">
+        <%= form.select :ownership_mode, %w[full joint].map { |mode| [t(".ownership_modes.#{mode}"), mode] }, { label: t(".ownership_mode"), include_blank: t(".keep_answers") } %>
+        <div class="joint-ownership hidden min-w-0">
+          <%= form.number_field :joint_percent, label: t(".joint_percent"), min: "0.000001", max: 100, step: "0.000001", autocomplete: "off" %>
+        </div>
       </div>
-      <label class="flex items-center gap-2 text-sm text-primary">
-        <%= form.check_box :confirm_ownership %><%= t(".confirm_ownership") %>
-      </label>
-    </fieldset>
-    <fieldset class="space-y-2 rounded-xl bg-container p-4">
-      <legend class="font-medium text-primary"><%= t(".bulk_title") %></legend>
-      <%= form.select :bulk, %w[trading long_term mixed].map { |purpose| [t(".purposes.#{purpose}"), purpose] }, { label: t(".purpose"), include_blank: t(".review_later") } %>
-      <label class="flex items-center gap-2 text-sm text-primary">
-        <%= form.check_box :confirm_bulk %><%= t(".confirm_bulk") %>
-      </label>
+      <% end %>
+    <% end %>
+    <% end %>
+    <%= render DS::Card.new(class: "min-w-0 gap-3") do %>
+      <h2 class="font-medium text-primary"><%= t(".bulk_title") %></h2>
+      <% positions = @assessment.purpose_positions %>
+      <% if positions.empty? %>
+        <p class="text-sm text-secondary"><%= t(".no_purpose_positions") %></p>
+      <% else %>
+      <% saved = positions.filter_map { |row| @answers.dig("purposes", row.position_key) }.tally %>
+      <% unanswered = positions.count { |row| !@answers.dig("purposes", row.position_key) } %>
+      <ul class="flex flex-wrap gap-2 text-sm">
+        <li><%= render DS::Pill.new(label: t(".trading_count", count: saved.fetch("trading", 0))) %></li>
+        <li><%= render DS::Pill.new(label: t(".long_term_count", count: saved.fetch("long_term", 0))) %></li>
+        <li><%= render DS::Pill.new(label: t(".unanswered_count", count: unanswered)) %></li>
+      </ul>
+      <% if unanswered.positive? %>
+        <p class="text-sm text-secondary"><%= t(".purpose_examples") %></p>
+        <%= form.select :bulk, %w[trading long_term].map { |purpose| [t(".purposes.#{purpose}"), purpose] }, { label: t(".purpose"), include_blank: t(".keep_answers") } %>
+      <% end %>
+      <% if @answers.key?("estimate") %>
+        <details>
+          <summary class="cursor-pointer text-sm text-primary"><%= t(".estimate_setting", enabled: t(@answers["estimate"] ? ".enabled" : ".disabled")) %> · <%= t(".edit") %></summary>
+      <% end %>
       <label class="flex items-center gap-2 text-sm text-primary">
         <%= form.check_box :estimate, checked: @answers["estimate"] == true %><%= t(".estimate") %>
       </label>
-    </fieldset>
+      <p class="text-sm text-secondary"><%= t(".estimate_explanation") %></p>
+      <% if @answers.key?("estimate") %></details><% end %>
+      <% end %>
+    <% end %>
 
     <% rows_by_account = @assessment.rows.group_by(&:account) %>
     <% cash_by_account = @assessment.cash_contributions.group_by(&:account_id) %>
     <% @assessment.accounts.each do |account| %>
       <% rows = rows_by_account.fetch(account, []) %>
+      <% answered_securities = Set.new %>
       <%= render DS::Disclosure.new(title: account.name) do %>
         <div class="space-y-3 rounded-xl bg-container p-4">
-          <%= label_tag "ownership_#{account.id}", t(".ownership"), class: "text-sm text-primary" %>
-          <% share = @answers.dig("ownership", account.id) %>
-          <%= number_field_tag "answers[ownership][#{account.id}]", share && (share.to_d * 100).to_s("F"),
-                min: "0.000001", max: 100, step: "0.000001", id: "ownership_#{account.id}", autocomplete: "off", class: "form-field__input max-w-40" %>
+          <% share = ownership[account.id] %>
+          <% exception = ownership_exceptions.include?(account.id) %>
+          <% if share || exception %>
+            <details>
+              <summary class="cursor-pointer text-sm text-primary"><%= exception ? t(".ownership_exception") :
+                t(".ownership_saved_value", percent: number_to_percentage(share.to_d * 100, precision: 6, strip_insignificant_zeros: true)) %> · <%= t(".edit") %></summary>
+          <% end %>
+          <div class="form-field max-w-80">
+            <div class="form-field__body">
+              <%= label_tag "ownership_#{account.id}", t(".ownership"), class: "text-sm text-primary" %>
+              <%= number_field_tag "answers[ownership][#{account.id}]", share && (share.to_d * 100).to_s("F"),
+                    min: "0.000001", max: 100, step: "0.000001", id: "ownership_#{account.id}", autocomplete: "off", class: "form-field__input" %>
+            </div>
+          </div>
           <label class="flex items-center gap-2 text-sm text-primary">
+            <%= hidden_field_tag "answers[ownership_exceptions][#{account.id}]", "0", id: nil %>
             <%= check_box_tag "answers[ownership_exceptions][#{account.id}]", "1",
-                  Array(@answers["ownership_exceptions"]).include?(account.id), id: "ownership_exception_#{account.id}" %>
+                  exception, id: "ownership_exception_#{account.id}" %>
             <%= t(".ownership_exception") %>
           </label>
+          <% if share || exception %></details><% end %>
 
           <% cash_by_account.fetch(account.id, []).each do |cash| %>
             <p class="text-sm text-secondary"><%= t(".cash", amount: format_money(Money.new(cash.amount, cash.currency))) %></p>
@@ -98,8 +151,14 @@
               <% end %>
               <% if row.quote %>
                 <p class="privacy-sensitive text-sm text-primary"><%= t(".quote", amount: format_money(Money.new(row.quote.value, @assessment.currency)), date: l(row.quote.date), source: t(".sources.#{row.quote.source}")) %></p>
-                <% if row.quote.fx_date %>
-                  <p class="text-sm text-secondary"><%= t(".fx_date", date: l(row.quote.fx_date)) %></p>
+                <% if row.quote.unit_price %>
+                  <p class="text-sm text-secondary"><%= t(".unit_price",
+                    price: format_money(Money.new(row.quote.unit_price, row.quote.price_currency)),
+                    age: (@date - row.quote.date).to_i, updated: l(row.quote.price_updated_at, format: :short)) %></p>
+                <% end %>
+                <% row.quote.fx_records.each do |rate| %>
+                  <p class="text-sm text-secondary"><%= t(".fx_record", from: rate.from_currency, to: rate.to_currency,
+                    rate: rate.rate.to_s("F"), date: l(rate.date), updated: l(rate.updated_at, format: :short)) %></p>
                 <% end %>
               <% end %>
               <% if decision.wealth && decision.status != :not_due %>
@@ -108,8 +167,13 @@
                       amount: format_money(Money.new(decision.potential_zakat, @assessment.currency))) %></p>
               <% end %>
             <% end %>
-            <% if row.holding && row.holding.qty.positive? && (row.category == :equity || InvestmentZakat::Classification.confirmable_stock?(row.holding.security)) %>
-              <% key = InvestmentZakat::Assessment.position_key(account.id, row.holding.security_id) %>
+            <% if row.purpose_position? && answered_securities.add?(row.holding.security_id) %>
+              <% key = row.position_key %>
+              <% saved_purpose = @answers.dig("purposes", key) %>
+              <% if saved_purpose %>
+                <details>
+                  <summary class="cursor-pointer text-sm text-primary"><%= t(".position_purpose", ticker: label) %> · <%= t(".purposes.#{saved_purpose}") %> · <%= t(".edit") %></summary>
+              <% end %>
               <% if InvestmentZakat::Classification.confirmable_stock?(row.holding.security) %>
                 <label class="flex items-center gap-2 text-sm text-primary">
                   <%= check_box_tag "answers[equities][#{key}]", "1", Array(@answers["equities"]).include?(key), id: "equity_#{row.holding.id}" %>
@@ -118,15 +182,21 @@
               <% end %>
               <%= label_tag "purpose_#{row.holding.id}", t(".position_purpose", ticker: label), class: "text-sm text-primary" %>
               <%= select_tag "answers[purposes][#{key}]",
-                    options_for_select([[t(".review_later"), ""]] + %w[trading long_term].map { |purpose| [t(".purposes.#{purpose}"), purpose] }, @answers.dig("purposes", key)),
+                    options_for_select([[t(".no_saved_purpose"), ""]] + %w[trading long_term].map { |purpose| [t(".purposes.#{purpose}"), purpose] }, saved_purpose),
                     id: "purpose_#{row.holding.id}", class: "form-field__input" %>
+              <% if saved_purpose %></details><% end %>
             <% end %>
           <% end %>
         </div>
       <% end %>
     <% end %>
 
-    <%= form.submit t(".save") %>
+    <% if @assessment.accounts.any? %>
+      <div class="flex flex-wrap items-center gap-3">
+        <%= form.submit t(@answers.present? ? ".save_changes" : ".save") %>
+        <%= render DS::Link.new(text: t(".cancel"), href: investment_zakat_path(date: @date), data: { turbo: false }) %>
+      </div>
+    <% end %>
   <% end %>
 
   <%= render DS::Disclosure.new(title: t(".references")) do %>

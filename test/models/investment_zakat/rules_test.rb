@@ -25,6 +25,12 @@ class InvestmentZakat::RulesTest < ActiveSupport::TestCase
     assert_equal 0.to_d, income.wealth
   end
 
+  test "verified underlying company wealth yields one hundred dollars and respects fractional ownership" do
+    evidence = @unpaid.merge(zakatable_assets: 4_000.to_d, source: "verified issuer accounts")
+    assert_equal 100.to_d, assess(evidence: evidence).potential_zakat
+    assert_equal 40.to_d, assess(evidence: evidence, ownership: 0.4.to_d).potential_zakat
+  end
+
   test "honors Hawl evidence and dated company payment without paying twice" do
     assert_equal :needs_confirmation, assess(purpose: "trading", evidence: {}).status
     assert_equal :calculated, assess(purpose: "trading").status

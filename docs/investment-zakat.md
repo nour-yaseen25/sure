@@ -1,6 +1,10 @@
 # Investment Zakat preview
 
-Enable Preview Features under Settings → Preferences, then open Portfolio → Investment Zakat. Choose an assessment date and confirm beneficial ownership and why you acquired the shares. The bulk control fills eligible stock positions without an individual answer. Mixed portfolios retain position-specific answers. Answers are saved for the selected date using the viewer's existing preferences.
+Enable Preview Features under Settings → Preferences, then open Portfolio → Investment Zakat. Choose an assessment date and confirm how much you own and why you acquired the shares. Selecting a bulk option applies it on Save to eligible unanswered positions. Mixed portfolios retain individual answers. The page reports how many positions the bulk choice filled, including when none matched. Answers are saved per date and user.
+
+The breakdown groups known position and balance values into assessed wealth, confirmed non-zakatable wealth, and wealth awaiting assessment. Unknown-price assets without a usable balance cannot be shown as monetary values. The trend uses up to five earlier dates with saved answers plus the date on screen. Each point is recalculated from that date’s holdings, prices, exchange rates, and answers. Dates with incomplete calculations are labeled in the chart’s accompanying list. There is no plotted zero or line across dates with no estimate, and a partial estimate is still provisional.
+
+The reported save reached Rails and stored ownership and the estimate preference. The same request submitted a bulk long-term purpose, but none of the dated positions qualified for a stock-purpose selection. The save now reports how many positions received the bulk answer. Invalid shares show an error and retain the previous answers. The page disables Turbo snapshot caching so returning to a date renders the answers currently stored for it.
 
 ## Rules and examples
 
@@ -60,6 +64,21 @@ The pre-change investment regression baseline passed with 307 tests and 1,571 as
 The improved preview separates dated investment balances, assessed wealth, provisional Zakat, outstanding items, and the final payable status. Crypto accounts are outside this assessment. Portfolio uses current balances for visible accounts included in reports and in the viewer’s finance scope. Investment Zakat uses the viewer’s accessible investment accounts, including accounts hidden from reports. Portfolio can include crypto and recent FX. Investment Zakat accepts dated investment snapshots and exact-date FX and shows cash separately for future aggregation.
 
 An explicitly confirmed ownership default applies to accounts with no individual answer. Enter a different percentage to override it or mark an account for review. Portfolio purpose defaults still apply only to eligible positions with no individual purpose.
+
+The purpose section shows saved trading and long-term counts for the selected date. The bulk purpose control appears only while eligible positions remain unanswered. Dates without eligible positions omit purpose and estimate inputs and preserve any stored estimate preference. A save preserves existing purpose and direct-share confirmations when synchronization temporarily makes a dated holding unavailable.
+
+Saved ownership, purpose and estimation preferences open with their saved values. **Save changes** recalculates the selected date. **Cancel** reloads the date without submitting any edits. Quote details include the stored unit price, quote age relative to assessment, relevant FX rate and local record timestamps. The current price and FX tables do not persist provider identity per row, so the interface does not assign provider names to historical records.
+
+### December 4, 2026 account audit
+
+The five investment accounts have no stored account subtype. The assessment does not infer contractual terms from their names.
+
+- Charles Schwab Brokerage, Fidelity Roth IRA and Vanguard UK ISA each have a dated BND quote. Vanguard publishes the fund's underlying securities, including market value, face amount and coupon, but those fields alone do not establish the owner's qualifying recoverable principal and Hawl. The three brokerage cash contributions are separately awaiting the deferred Cash assessment. [Vanguard BND portfolio](https://advisors.vanguard.com/investments/products/bnd/vanguard-total-bond-market-etf)
+- Fidelity HSA Investment had no December 4 balance or holdings snapshot. Its latest balance on or before that date was October 1. A public quote cannot restore a dated account balance or establish ownership of positions. A dated custodian snapshot supplied through Sure's existing import or sync is required.
+- Vanguard 401(k) had a zero December 4 USD balance and no dated holdings. It contributed no outstanding row. A positive entitlement cannot be inferred from the account name.
+- One local provider probe returned a December 4 BND quote of USD 70.91000366210938 through Yahoo Finance and EUR/USD of 1.0829 through Frankfurter. AAPL and MSFT requests did not return data in that probe. These public sample lookups did not update original records.
+
+The isolated local demo uses March 4, 2025. It shows $250.00 for fully owned trading shares, $100.00 for jointly owned trading shares at 40%, and an estimated $62.50 for long-term shares. The combined provisional amount is $412.50. For March 3, 2025 it is $371.25. Brokerage cash is displayed separately. Some demo assets require further evidence, so the final amount remains pending. Automated browser fixtures supply trusted internal evidence for supported deposit, bond, bond fund, and equity fund calculations.
 
 Security classification uses stored class and subclass first where applicable, with conservative fund-name recognition and an issuer-backed identification for Vanguard BND. BND is matched by Nasdaq listing or the Vanguard fund name as well as its ticker. The fund is held for review unless dated underlying composition, recoverable principal, and Hawl evidence are available. The NZF direct-equity proxy is unavailable for bond funds. [Vanguard BND](https://investor.vanguard.com/investment-products/etfs/profile/bnd)
 

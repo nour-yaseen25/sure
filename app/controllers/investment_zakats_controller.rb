@@ -3,15 +3,16 @@ class InvestmentZakatsController < ApplicationController
   before_action :set_assessment_date
 
   def show
-    @answers = Current.user.preferences&.dig("investment_zakat", @date.iso8601) || {}
-    @assessment = InvestmentZakat::Assessment.new(user: Current.user, date: @date,
-      estimate: @answers["estimate"] == true, purposes: @answers.fetch("purposes", {}),
-      ownership: @answers.fetch("ownership", {}).transform_values(&:to_d),
-      confirmed_equities: @answers.fetch("equities", []))
+    @saved_dates = Current.user.preferences&.fetch("investment_zakat", {}) || {}
+    @answers = @saved_dates.fetch(@date.iso8601, {})
+    @assessment = build_assessment(@date, @answers)
+    @history = @saved_dates.keys.filter_map { |value| Date.iso8601(value) rescue nil }
+      .select { |date| date < @date }.sort.last(5).map { |date| build_assessment(date, @saved_dates.fetch(date.iso8601)) }
+    @history << @assessment
   end
 
   def update
-    answers = params.expect(answers: [ :estimate, :bulk, :confirm_bulk, :ownership_mode, :joint_percent, :confirm_ownership,
+    answers = params.expect(answers: [ :estimate, :bulk, :ownership_mode, :joint_percent,
       { ownership: {}, ownership_exceptions: {}, purposes: {}, equities: {} } ])
     assessment = InvestmentZakat::Assessment
     classification = InvestmentZakat::Classification
@@ -24,43 +25,86 @@ class InvestmentZakatsController < ApplicationController
       end
     end.to_h
 
-    confirmed = holdings.select { |key, security| classification.confirmable_stock?(security) && answers.dig(:equities, key) == "1" }.keys
-    eligible = holdings.select { |key, security| classification.security(security) == :equity || confirmed.include?(key) }.keys
-    purposes = eligible.to_h { |key| [ key, answers.dig(:purposes, key).presence_in(%w[trading long_term]) ] }
     bulk = answers[:bulk].presence_in(%w[trading long_term])
-    if bulk && answers[:confirm_bulk] == "1"
-      purposes.transform_values! { |purpose| purpose || bulk }
-    end
-
     account_ids = accounts.pluck(:id)
-    exceptions = account_ids.select { |id| answers.dig(:ownership_exceptions, id) == "1" }
-    ownership = ownership_answers(answers, account_ids - exceptions)
     Current.user.with_locked_preferences do |preferences|
       preferences["investment_zakat"] ||= {}
-      preferences["investment_zakat"][@date.iso8601] = {
-        "estimate" => answers[:estimate] == "1", "purposes" => purposes.compact,
-        "ownership" => ownership.compact, "ownership_exceptions" => exceptions, "equities" => confirmed
+      saved = preferences["investment_zakat"].fetch(@date.iso8601, {})
+      exceptions = account_ids.select do |id|
+        value = answers.dig(:ownership_exceptions, id)
+        value.nil? ? Array(saved["ownership_exceptions"]).include?(id) : value == "1"
+      end
+      ownership, ownership_count = ownership_answers(answers, account_ids - exceptions, saved.fetch("ownership", {}))
+      submitted_purposes = answers[:purposes] || {}
+      submitted_equities = answers[:equities] || {}
+      confirmed = Array(saved["equities"]).select { |key| account_ids.include?(key.split(":", 2).first) }
+      holdings.each do |key, security|
+        next unless classification.confirmable_stock?(security)
+
+        confirmed.delete(key) if submitted_purposes.key?(key)
+        confirmed |= [ key ] if submitted_equities[key] == "1"
+      end
+      purposes = saved.fetch("purposes", {}).select { |key, _| account_ids.include?(key.split(":", 2).first) }
+      bulk_count = 0
+      holdings.each do |key, security|
+        next unless classification.security(security) == :equity || confirmed.include?(key)
+
+        if submitted_purposes.key?(key)
+          purposes[key] = submitted_purposes[key].presence_in(%w[trading long_term])
+        end
+        if bulk && purposes[key].nil?
+          purposes[key] = bulk
+          bulk_count += 1
+        end
+      end
+      updated = {
+        "estimate" => answers.key?(:estimate) ? answers[:estimate] == "1" : saved["estimate"] == true,
+        "purposes" => purposes.compact, "ownership" => ownership.compact,
+        "ownership_exceptions" => exceptions, "equities" => confirmed
       }
+      changed = updated.any? { |key, value| saved.fetch(key) { key == "estimate" ? false : value.class.new } != value }
+      preferences["investment_zakat"][@date.iso8601] = updated if changed
+      flash[:investment_zakat_saved] = if changed
+        bulk && bulk_count.positive? ? t(".saved_with_bulk", count: bulk_count) : t(".saved")
+      end
+      messages = []
+      messages << t(".no_bulk_purpose") if bulk && bulk_count.zero?
+      messages << t(".no_bulk_ownership") if answers[:ownership_mode].present? && ownership_count.zero?
+      messages << t(".no_changes") if messages.empty? && !changed
+      flash[:investment_zakat_notice] = messages.join(" ") if messages.any?
     end
     redirect_to investment_zakat_path(date: @date), status: :see_other
   rescue InvalidOwnership
-    head :unprocessable_entity
+    flash[:investment_zakat_error] = t(".invalid_ownership")
+    redirect_to investment_zakat_path(date: @date), status: :see_other
   end
 
   private
     InvalidOwnership = Class.new(StandardError)
 
-    def ownership_answers(answers, ids)
-      default = if answers[:confirm_ownership] == "1"
-        case answers[:ownership_mode]
-        when "full" then "1.0"
-        when "joint" then ownership_fraction(answers[:joint_percent]) || raise(InvalidOwnership)
+    def build_assessment(date, answers)
+      InvestmentZakat::Assessment.new(user: Current.user, date: date,
+        estimate: answers["estimate"] == true, purposes: answers.fetch("purposes", {}),
+        ownership: answers.fetch("ownership", {}).transform_values(&:to_d),
+        confirmed_equities: answers.fetch("equities", []))
+    end
+
+    def ownership_answers(answers, ids, saved)
+      default = case answers[:ownership_mode]
+      when "full" then "1.0"
+      when "joint" then ownership_fraction(answers[:joint_percent]) || raise(InvalidOwnership)
+      end
+      submitted = answers[:ownership] || {}
+      count = 0
+      ownership = ids.to_h do |id|
+        share = submitted.key?(id) ? ownership_fraction(submitted[id]) : saved[id]
+        if default && !share && !saved[id]
+          share = default
+          count += 1
         end
+        [ id, share ]
       end
-      ids.to_h do |id|
-        percent = answers.dig(:ownership, id)
-        [ id, ownership_fraction(percent) || default ]
-      end
+      [ ownership, count ]
     end
 
     def ownership_fraction(percent)

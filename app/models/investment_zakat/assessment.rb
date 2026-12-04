@@ -1,6 +1,15 @@
 module InvestmentZakat
   class Assessment
     Row = Data.define(:account, :holding, :category, :quote, :decision, :ownership) do
+      def purpose_position?
+        holding && holding.qty.positive? &&
+          (category == :equity || Classification.confirmable_stock?(holding.security))
+      end
+
+      def position_key
+        Assessment.position_key(account.id, holding.security_id)
+      end
+
       def contribution_key
         [ account.id, holding ? holding.security_id : category, holding&.currency ]
       end
@@ -71,6 +80,34 @@ module InvestmentZakat
 
     def outstanding_count
       rows.count { |row| !%i[calculated not_due].include?(row.decision.status) } + cash_contributions.size
+    end
+
+    def purpose_positions
+      rows.select(&:purpose_position?).uniq(&:position_key)
+    end
+
+    # Compare like-for-like market values within each account. Keep anything
+    # that cannot be allocated conservatively in the review bucket.
+    def breakdown
+      totals = { assessed: 0.to_d, non_zakatable: 0.to_d, awaiting: 0.to_d }
+      by_account = rows.group_by(&:account)
+      accounts.zip(account_values).each do |account, balance|
+        positions = by_account.fetch(account, []).select(&:holding)
+        known_positions = 0.to_d
+        positions.each do |row|
+          value = row.quote&.value
+          next unless value&.positive?
+
+          known_positions += value
+          exempt = row.decision.methodology == :income_only ? value * row.ownership : 0.to_d
+          assessed = row.decision.status == :not_due ? 0.to_d : [ row.decision.wealth || 0, value - exempt ].min
+          totals[:assessed] += assessed
+          totals[:non_zakatable] += exempt
+          totals[:awaiting] += value - assessed - exempt
+        end
+        totals[:awaiting] += [ (balance&.value || 0) - known_positions, 0 ].max
+      end
+      totals
     end
 
     private

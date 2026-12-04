@@ -1,9 +1,31 @@
 en:
   investment_zakats:
+    update:
+      saved: Assessment answers saved.
+      saved_with_bulk:
+        one: Assessment answers saved. The bulk choice filled 1 unanswered share position.
+        other: Assessment answers saved. The bulk choice filled %{count} unanswered share positions.
+      invalid_ownership: "Answers were not saved. Enter an ownership share greater than 0% and at most 100%. Joint ownership needs a percentage."
+      no_bulk_purpose: The bulk purpose choice applied to zero positions. It only fills unanswered positions identified as direct shares.
+      no_bulk_ownership: The bulk ownership choice applied to zero accounts. Edit an account individually to change its saved share.
+      no_changes: No assessment answers changed.
+    charts:
+      breakdown: Investment Zakat breakdown
+      assessed: Assessed zakatable wealth
+      non_zakatable: Confirmed non-zakatable wealth
+      awaiting: Known wealth awaiting assessment
+      none_known: None identified
+      breakdown_note: Only known values are shown. Assets without usable prices or balances may be missing.
+      trend: Historical Zakat trend
+      trend_note: Shows up to five earlier dates with saved answers, plus this assessment. Values use the financial records for each date.
+      more_dates: Save answers for at least two dates with usable values to draw a trend.
+      incomplete: Incomplete · no estimate
+      partial: "· partial estimate"
+      provisional: "· provisional"
     show:
       title: Investment Zakat
       portfolio: Portfolio
-      pending: This assessment shows provisional contributions. Shared Nisab, ownership, and Hawl must be resolved before a payable amount can be determined.
+      pending: These figures are preliminary. The amount due depends on what you own, how long you have owned it, and whether your combined wealth reaches the minimum threshold.
       date: Assessment date
       assess: View assessment
       known_value: Known investment value
@@ -30,10 +52,16 @@ en:
       compare_title: Why Portfolio and Investment Zakat totals differ
       compare: "Portfolio uses current balances, includes eligible crypto accounts, and can use recent FX rates. Investment Zakat uses investment accounts only and requires balance and FX records for %{date}. Brokerage cash is shown for future aggregation. Assessed wealth also reflects ownership and the applicable calculation basis."
       bulk_ownership: Confirm ownership
+      saved_ownership: "%{count} accounts have saved ownership for this date."
+      saved_purposes: "%{count} positions have a saved purpose for this date."
+      purpose_examples: Choose trading if you bought shares mainly to resell at a profit. Choose long-term if you bought them mainly for dividends or to own part of the business. Use individual answers if you do both.
+      estimate_explanation: "For eligible long-term shares, the estimate uses 25% of their value, then applies 2.5%. A $10,000 position gives an estimated $62.50. This applies only when company asset data is unavailable. Other eligibility checks still apply."
       ownership_mode: Apply to accounts without an ownership answer
       joint_percent: Your share for jointly owned accounts (%)
       confirm_ownership: I confirm this share for the accounts without individual answers.
       ownership_exception: Leave this account for ownership review
+      ownership_saved_value: "Saved ownership: %{percent}"
+      edit: Edit
       ownership_modes:
         full: Fully owned
         joint: Jointly owned
@@ -41,11 +69,17 @@ en:
       profile: Jurisprudential profile
       shafii: Shafi’i
       bulk_title: Equity investing purpose
+      keep_answers: Keep saved answers
+      no_saved_purpose: No purpose saved
+      no_purpose_positions: No share positions need an investment-purpose answer on this date. Funds and other investments are reviewed separately.
+      trading_count: "Trading saved: %{count}"
+      long_term_count: "Long-term saved: %{count}"
+      unanswered_count: "Still to answer: %{count}"
       purpose: Default for these positions
       review_later: Review later
       confirm_bulk: Apply this answer to eligible stocks lacking an individual answer on this date.
       estimate: Allow the NZF 25% proxy for confirmed long-term shares when company data is unavailable.
-      ownership: Your beneficial ownership on this date (%). Leave blank if unverified.
+      ownership: Your share of this account on this date (%). Leave blank if you cannot confirm it.
       cash: "%{amount} in brokerage cash, reported separately for future aggregation."
       account_review: Account balance and terms
       quote: "%{amount} using %{source} dated %{date}"
@@ -54,6 +88,13 @@ en:
       confirm_stock: "%{ticker} represents direct company shares."
       position_purpose: "Purpose at acquisition for %{ticker}"
       save: Save assessment answers
+      save_changes: Save changes
+      cancel: Cancel
+      estimate_setting: "Saved share estimate: %{enabled}"
+      enabled: "On"
+      disabled: "Off"
+      unit_price: "%{price} per unit · %{age} days before assessment · stored record updated %{updated}"
+      fx_record: "1 %{from} = %{rate} %{to} · dated %{date} · stored record updated %{updated}"
       references: Islamic references
       iifa: IIFA Resolution 28 on company shares
       iifa_income: IIFA Resolution 121 on income shares
@@ -86,9 +127,9 @@ en:
         snapshot_mismatch: The dated holdings and balance history do not reconcile.
         underlying_assets: Long-term shares use verified company-level zakatable assets. If the data is unavailable, an eligible estimate may be used.
         fund_composition: Confirm the fund’s underlying assets before applying an equity methodology.
-        bond_fund: This is a bond fund. Verified recoverable principal and the fund’s underlying terms are required.
+        bond_fund: The issuer’s holdings identify the type of fund. Its quoted price cannot establish your share of recoverable principal or the time you have held eligible wealth.
         fund: The fund composition needs verification before assessment.
-        account_terms: This account needs a separate strategy or verified entitlement and contract terms.
+        account_terms: The account’s label and balance do not establish what you were entitled to access on this date. Sure needs dated plan or custodian terms before it can use this balance.
         synthetic_cash: The provider reported cash as a position. Its overlap with brokerage cash requires review.
         negative_cash: A negative brokerage balance needs review before any liability treatment.
         short_position: A short position needs review.
