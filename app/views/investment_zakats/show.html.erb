@@ -1,0 +1,100 @@
+<div class="space-y-6 pb-6">
+  <header class="space-y-2">
+    <%= render DS::Link.new(text: t(".portfolio"), href: portfolio_path) %>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary"><%= t(".pending") %></p>
+  </header>
+
+  <%= styled_form_with url: investment_zakat_path, method: :get, class: "flex items-end gap-2" do |form| %>
+    <%= form.date_field :date, label: t(".date"), value: @date, max: Date.current, required: true %>
+    <%= render DS::Button.new(text: t(".assess"), type: "submit") %>
+  <% end %>
+
+  <dl class="grid gap-4 rounded-xl bg-container p-4 sm:grid-cols-3">
+    <div>
+      <dt class="text-sm text-secondary"><%= t(".known_value") %></dt>
+      <dd class="privacy-sensitive text-primary"><%= format_money(Money.new(@assessment.known_investment_value, @assessment.currency)) %></dd>
+    </div>
+    <div>
+      <dt class="text-sm text-secondary"><%= t(".identified_wealth") %></dt>
+      <dd class="privacy-sensitive text-primary"><%= format_money(Money.new(@assessment.identified_wealth, @assessment.currency)) %></dd>
+    </div>
+    <div>
+      <dt class="text-sm text-secondary"><%= t(".profile") %></dt>
+      <dd class="text-primary"><%= t(".shafii") %></dd>
+    </div>
+  </dl>
+
+  <%= styled_form_with url: investment_zakat_path(date: @date), method: :patch, scope: :answers, class: "space-y-4" do |form| %>
+    <fieldset class="space-y-2 rounded-xl bg-container p-4">
+      <legend class="font-medium text-primary"><%= t(".bulk_title") %></legend>
+      <%= form.select :bulk, %w[trading long_term mixed].map { |purpose| [t(".purposes.#{purpose}"), purpose] }, { label: t(".purpose"), include_blank: t(".review_later") } %>
+      <label class="flex items-center gap-2 text-sm text-primary">
+        <%= form.check_box :confirm_bulk %><%= t(".confirm_bulk") %>
+      </label>
+      <label class="flex items-center gap-2 text-sm text-primary">
+        <%= form.check_box :estimate, checked: @answers["estimate"] == true %><%= t(".estimate") %>
+      </label>
+    </fieldset>
+
+    <% @assessment.accounts.each do |account| %>
+      <%= render DS::Disclosure.new(title: account.name, open: true) do %>
+        <div class="space-y-3 rounded-xl bg-container p-4">
+          <%= label_tag "ownership_#{account.id}", t(".ownership"), class: "text-sm text-primary" %>
+          <% share = @answers.dig("ownership", account.id) %>
+          <%= number_field_tag "answers[ownership][#{account.id}]", share && (share.to_d * 100).to_s("F"),
+                min: "0.000001", max: 100, step: "0.000001", id: "ownership_#{account.id}", autocomplete: "off" %>
+
+          <% @assessment.cash_contributions.select { |cash| cash.account_id == account.id }.each do |cash| %>
+            <p class="text-sm text-secondary"><%= t(".cash", amount: format_money(Money.new(cash.amount, cash.currency))) %></p>
+          <% end %>
+
+          <% @assessment.rows.select { |row| row.account == account }.each do |row| %>
+            <% decision = row.decision %>
+            <% label = row.holding&.security&.ticker || t(".account_review") %>
+            <%= render DS::Disclosure.new(title: "#{label} · #{t(".statuses.#{decision.status}")}") do %>
+              <p class="text-sm text-secondary"><%= t(".methods.#{decision.methodology}", default: t(".methods.review")) %></p>
+              <% if row.quote %>
+                <p class="privacy-sensitive text-sm text-primary"><%= t(".quote", amount: format_money(Money.new(row.quote.value, @assessment.currency)), date: l(row.quote.date), source: t(".sources.#{row.quote.source}")) %></p>
+                <% if row.quote.fx_date %>
+                  <p class="text-sm text-secondary"><%= t(".fx_date", date: l(row.quote.fx_date)) %></p>
+                <% end %>
+              <% end %>
+              <% if decision.wealth && decision.status != :not_due %>
+                <p class="privacy-sensitive text-sm text-primary"><%= t(".breakdown",
+                      wealth: format_money(Money.new(decision.wealth, @assessment.currency)),
+                      amount: format_money(Money.new(decision.potential_zakat, @assessment.currency))) %></p>
+              <% end %>
+            <% end %>
+            <% if row.holding && row.holding.qty.positive? && (row.category == :equity || InvestmentZakat::Classification.confirmable_stock?(row.holding.security)) %>
+              <% key = InvestmentZakat::Assessment.position_key(account.id, row.holding.security_id) %>
+              <% if InvestmentZakat::Classification.confirmable_stock?(row.holding.security) %>
+                <label class="flex items-center gap-2 text-sm text-primary">
+                  <%= check_box_tag "answers[equities][#{key}]", "1", Array(@answers["equities"]).include?(key), id: "equity_#{row.holding.id}" %>
+                  <%= t(".confirm_stock", ticker: label) %>
+                </label>
+              <% end %>
+              <%= label_tag "purpose_#{row.holding.id}", t(".position_purpose", ticker: label), class: "text-sm text-primary" %>
+              <%= select_tag "answers[purposes][#{key}]",
+                    options_for_select([[t(".review_later"), ""]] + %w[trading long_term].map { |purpose| [t(".purposes.#{purpose}"), purpose] }, @answers.dig("purposes", key)),
+                    id: "purpose_#{row.holding.id}" %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= form.submit t(".save") %>
+  <% end %>
+
+  <%= render DS::Disclosure.new(title: t(".references")) do %>
+    <ul class="space-y-1 text-sm">
+      <li><%= render DS::Link.new(text: t(".iifa"), href: "https://iifa-aifi.org/en/33247.html") %></li>
+      <li><%= render DS::Link.new(text: t(".iifa_income"), href: "https://iifa-aifi.org/ar/2093.html") %></li>
+      <li><%= render DS::Link.new(text: t(".jordan"), href: "https://www.aliftaa.jo/fatwa/3279") %></li>
+      <li><%= render DS::Link.new(text: t(".iifa_restricted"), href: "https://iifa-aifi.org/ar/2171.html") %></li>
+      <li><%= render DS::Link.new(text: t(".shafii_hawl"), href: "https://www.islamweb.net/amp/ar/fatwa/7609/") %></li>
+      <li><%= render DS::Link.new(text: t(".nzf"), href: "https://nzf.org.uk/knowledge/zakat-on-stocks-and-shares/") %></li>
+    </ul>
+  <% end %>
+</div>

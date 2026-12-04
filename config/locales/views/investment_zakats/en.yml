@@ -1,0 +1,66 @@
+en:
+  investment_zakats:
+    show:
+      title: Investment Zakat
+      portfolio: Portfolio
+      pending: This assessment shows provisional contributions. Shared Nisab, ownership, and Hawl must be resolved before a payable amount can be determined.
+      date: Assessment date
+      assess: View assessment
+      known_value: Known investment value
+      identified_wealth: Identified investment wealth
+      profile: Jurisprudential profile
+      shafii: Shafi’i
+      bulk_title: Equity investing purpose
+      purpose: Default for these positions
+      review_later: Review later
+      confirm_bulk: Apply this answer to eligible stocks lacking an individual answer on this date.
+      estimate: Allow the NZF 25% proxy for confirmed long-term shares when company data is unavailable.
+      ownership: Your beneficial ownership on this date (%). Leave blank if unverified.
+      cash: "%{amount} in brokerage cash, reported separately for future aggregation."
+      account_review: Account balance and terms
+      quote: "%{amount} using %{source} dated %{date}"
+      fx_date: "Stored exchange rate dated %{date}"
+      breakdown: "%{wealth} identified wealth × 2.5% = %{amount} before shared eligibility checks."
+      confirm_stock: "%{ticker} represents direct company shares."
+      position_purpose: "Purpose at acquisition for %{ticker}"
+      save: Save assessment answers
+      references: Islamic references
+      iifa: IIFA Resolution 28 on company shares
+      iifa_income: IIFA Resolution 121 on income shares
+      iifa_restricted: IIFA Resolution 143 on restricted funds
+      jordan: Jordan General Iftaa Fatwa 3279 on trading and long-term shares
+      shafii_hawl: Shafi’i trade valuation and Hawl
+      nzf: National Zakat Foundation equity estimation guidance
+      purposes:
+        trading: Active trading — purchased mainly for resale profit
+        long_term: Long-term investing — purchased mainly for ownership and returns
+        mixed: Mixed — answer by position
+      statuses:
+        calculated: Calculated
+        estimated: Estimated
+        needs_confirmation: Needs confirmation
+        missing_data: Missing data
+        unsupported: Unsupported
+        not_due: Not due
+      sources:
+        security_prices: stored market price
+        balances: account balance history
+      methods:
+        review: Review the instrument or account terms before applying a calculation.
+        ownership: Confirm the portion you actually own. Access to a shared account does not establish ownership.
+        purpose: Select why you acquired these shares. Use individual answers if your purposes differ.
+        trading: Trading shares use market value at the assessment date. Confirm the Hawl and any payment made on your behalf.
+        nzf_proxy: The optional NZF estimate uses 25% of share value. Hawl and any payment on your behalf still require review.
+        market_value: A suitable dated quote or exchange rate is unavailable.
+        account_snapshot: An account balance, position snapshot, or exchange rate is missing for this date.
+        snapshot_mismatch: The dated holdings and balance history do not reconcile.
+        underlying_assets: Long-term shares use verified company-level zakatable assets. If the data is unavailable, an eligible estimate may be used.
+        fund_composition: Confirm the fund’s underlying assets before applying an equity methodology.
+        account_terms: This account needs a separate strategy or verified entitlement and contract terms.
+        synthetic_cash: The provider reported cash as a position. Its overlap with brokerage cash requires review.
+        negative_cash: A negative brokerage balance needs review before any liability treatment.
+        short_position: A short position needs review.
+        recoverable_principal: Verified recoverable principal is required.
+        permissible_returns: Verify the amount of permissible returns before including them.
+        company_paid: Company payments must cover the same shareholder, shares, and assessment period.
+        income_only: The verified principal is excluded. Track retained income by receipt and its applicable Hawl.
