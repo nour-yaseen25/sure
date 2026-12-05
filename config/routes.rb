@@ -506,6 +506,7 @@ Rails.application.routes.draw do
     patch :update_preferences
   end
   resource :investment_zakat, only: %i[show update], controller: "investment_zakats"
+  resource :asset_zakat, only: %i[show update], controller: "asset_zakats"
 
   resources :budgets, only: %i[index show edit update], param: :month_year do
     post :copy_previous, on: :member
