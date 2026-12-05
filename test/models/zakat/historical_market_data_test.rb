@@ -111,6 +111,15 @@ class Zakat::HistoricalMarketDataTest < ActiveSupport::TestCase
     assert_equal counts, [ ExchangeRate.count, Balance.count, Sync.count, Entry.count ]
   end
 
+  test "cache only planning never schedules historical requests" do
+    ClimateControl.modify(METALS_DEV_API_KEY: "test-only") do
+      assert_no_enqueued_jobs do
+        reader = Zakat::HistoricalMarketData.new(refresh: false)
+        assert_empty reader.series("gold", "USD", from: @from, through: @through)
+      end
+    end
+  end
+
   private
     def payload
       { "status" => "success", "currency" => "USD", "unit" => "toz",

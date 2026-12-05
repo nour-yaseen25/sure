@@ -1,8 +1,9 @@
 class Zakat::HawlEvidence
   MAX_DAYS = 370
-  attr_reader :market
+  attr_reader :market, :days, :events
 
   def initialize(user:, form:, assessment:, market: Zakat::HistoricalMarketData.new, policy: Zakat::Policies::ContinuousNisab.new)
+    @days, @events = [], []
     @user, @form, @assessment, @market, @policy = user, form, assessment, market, policy
   end
 
@@ -47,7 +48,9 @@ class Zakat::HawlEvidence
         entries: entries[account.id] || [], balance: nil, latest_entry: previous_entry_dates[account.id], bi: 0, ei: 0 } ]
     end
     missing_fx = false
+    rates[@form.currency] ||= historical_rates(from - 5, through, [ @form.currency ])[@form.currency] unless @form.currency == "USD"
     points = (from..through).map do |date|
+      missing_types = []
       wealth = BigDecimal("0")
       valid = true
       @accounts.each do |account|
@@ -62,11 +65,13 @@ class Zakat::HawlEvidence
         end
         balance, latest_entry = state.values_at(:balance, :latest_entry)
         if balance.nil? || latest_entry && latest_entry > balance.date
+          missing_types << "balance"
           valid = false
           next
         end
         rate = account.currency == "USD" ? BigDecimal("1") : dated_value(rates[account.currency] || {}, date)
         if rate.nil?
+          missing_types << "fx"
           missing_fx = true
           valid = false
           next
@@ -74,10 +79,23 @@ class Zakat::HawlEvidence
         wealth += [ balance.end_balance, BigDecimal("0") ].max * @percentages[account.id] / 100 * rate
       end
       price = dated_value(gold, date)
+      reporting_rate = @form.currency == "USD" ? BigDecimal("1") : dated_value(rates[@form.currency] || {}, date)
+      factor = reporting_rate && BigDecimal("1") / reporting_rate
+      missing_types << "gold" unless price
+      missing_types << "reporting_fx" unless factor
+      @days << { missing: missing_types.uniq, date: date.iso8601, hijri: Zakat::HijriCalendar.format(date),
+        gold_date: (0..5).filter_map { |offset| (date - offset).iso8601 if gold[date - offset]&.positive? }.first,
+        difference: valid && price && factor ? ((wealth - Zakat::Policies::CashPreview.nisab(price)) * factor).to_s("F") : nil,
+        wealth: valid && factor ? (wealth * factor).to_s("F") : nil,
+        gold: price && factor ? (price * factor).to_s("F") : nil,
+        nisab: price && factor ? Zakat::Policies::CashPreview.nisab(price * factor).to_s("F") : nil,
+        state: !valid || !price || !factor ? "missing" : (@policy.qualifies?(wealth, Zakat::Policies::CashPreview.nisab(price)) ? "above" : "below") }
       Zakat::HawlTracker::Point.new(date: date, wealth: valid ? wealth : nil,
         nisab: price && Zakat::Policies::CashPreview.nisab(price))
     end
-    result = Zakat::HawlTracker.new(points: points, from: from, through: through, policy: @policy).call
+    tracker = Zakat::HawlTracker.new(points: points, from: from, through: through, policy: @policy)
+    result = tracker.call
+    @events = tracker.events.dup
     result.reason = market.pending ? :loading : :market if result.status == :insufficient && (missing_fx || points.any? { |p| p.nisab.nil? })
     if result.status == :insufficient
       result.reason = :quota if market.errors.include?(:rate_limited)
@@ -86,6 +104,16 @@ class Zakat::HawlEvidence
     if @policy.review_new_funds? && result.start_date && new_funds_after?(result.start_date)
       result.status, result.reason, result.progress = :review, :new_funds, nil
     end
+    @events << { date: result.completion_date, kind: :completed } if result.completed?
+    if result.reason == :new_funds
+      @events.reject! { |event| event[:kind] == :completed }
+      @events << { date: @review_dates.min, kind: :new_funds }
+      @days.each { |day| day[:state] = "review" if day[:state] != "missing" && Date.iso8601(day[:date]) >= @review_dates.min }
+    end
+    @days.select { |day| day[:state] == "missing" }.chunk_while { |a, b| Date.iso8601(b[:date]) == Date.iso8601(a[:date]) + 1 }.each do |gap|
+      @events << { date: Date.iso8601(gap.first[:date]), kind: :missing, count: gap.size }
+    end
+    @events.sort_by! { |event| event[:date] }
     result
   end
 
@@ -98,8 +126,8 @@ class Zakat::HawlEvidence
       nil
     end
 
-    def historical_rates(from, through)
-      currencies = @accounts.map(&:currency).uniq - [ "USD" ]
+    def historical_rates(from, through, currencies = @accounts.map(&:currency).uniq)
+      currencies = currencies - [ "USD" ]
       records = ExchangeRate.where(date: from..through).where("rate > 0")
         .where("(from_currency IN (?) AND to_currency = 'USD') OR (from_currency = 'USD' AND to_currency IN (?))", currencies, currencies)
         .order(:date).to_a
@@ -127,6 +155,7 @@ class Zakat::HawlEvidence
         .where("hi.account_id IN (?) AND ho.account_id IN (?)", @percentages.keys, @percentages.keys)
         .pluck("transfers.inflow_transaction_id", "hi.account_id", "ho.account_id")
         .filter_map { |id, into, out| id if @percentages[into] == @percentages[out] }
-      inflows.any? { |entry| !internal.include?(entry.entryable_id) }
+      @review_dates = inflows.reject { |entry| internal.include?(entry.entryable_id) }.map(&:date).uniq
+      @review_dates.any?
     end
 end

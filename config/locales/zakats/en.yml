@@ -219,6 +219,113 @@
         "below_nisab": "The observed eligible cash is below dated Nisab. No Hawl completion is established.",
         "interrupted": "A confirmed drop below Nisab interrupted the observed period. Tracking can restart after Nisab is reached again.",
         "not_started": "No included owned cash is available to start tracking."
+      },
+      "pocket": {
+        "title": "Zakat Pocket",
+        "overview": "Overview",
+        "entry_hint": "Prepare gradually with a virtual savings plan that adapts to your eligible cash.",
+        "open": "Open pocket",
+        "disclaimer": "Virtual reservations only: no money is transferred, balances stay unchanged, and reserved money remains eligible wealth. This is a planning projection, not a confirmed Zakat obligation or a payment.",
+        "empty_title": "Your Zakat, prepared gradually.",
+        "empty_description": "Set aside a little at a time and prepare for your estimated Zakat.",
+        "create": "Create my Zakat plan",
+        "weekly": "Weekly",
+        "monthly": "Monthly",
+        "frequency": "Saving frequency",
+        "target_date": "Savings target date",
+        "hawl_date": "Observed Hawl date — subject to the current evidence and preview policy",
+        "personal_date": "Personal savings deadline — not a religious due date",
+        "reserved": "Your Zakat savings",
+        "projected": "Projected Zakat",
+        "remaining": "Remaining to save",
+        "virtual": "A virtual allocation, not a bank balance.",
+        "planning": "Planning estimate · eligible cash × 2.5%",
+        "progress": "Savings progress",
+        "suggested": "Suggested saving · %{frequency}",
+        "capacity_note": "A schedule, not a guarantee of affordability. Amounts round up; the final reservation can be smaller.",
+        "overdue": "The target date has arrived or passed. The remaining amount is shown without dividing by zero.",
+        "overfunded": "Your reserved amount exceeds this projection. Your full reservation balance is preserved.",
+        "adapted": "Your projected target changed by %{amount} as the latest eligible wealth or market evidence changed. Your reservations are unchanged.",
+        "paused_notice": "The plan is paused. Reservations are preserved; resume to make changes.",
+        "reserve": "Reserve virtually",
+        "amount": "Amount (%{currency})",
+        "reserved_on": "Reservation date",
+        "note": "Optional note",
+        "history": "Reservation history",
+        "no_reservations": "No virtual reservations yet.",
+        "edit": "Edit reservation",
+        "save": "Save",
+        "remove": "Remove",
+        "remove_confirm": "Remove this virtual reservation? This does not move real money.",
+        "settings": "Plan settings",
+        "currency_fixed": "Pocket currency is fixed. Overview currency changes do not convert your reservations.",
+        "active": "Active",
+        "paused": "Paused",
+        "status": "Plan status",
+        "delete": "Delete plan",
+        "delete_confirm": "Delete this plan and its virtual reservations? Your financial accounts stay unchanged.",
+        "save_failed": "Could not save. Check the amounts and dates, then refresh before retrying if another tab changed the plan.",
+        "states": {
+          "ready": "Current planning projection is available. Hawl remains assessed separately in Overview.",
+          "below": "Current eligible cash is below Nisab. The planning target is zero; existing reservations remain yours.",
+          "unavailable": "The current projection is unavailable. Review account ownership, eligibility, synchronization and market data in Overview. Your reservations are preserved."
+        },
+        "simulation": "Try adaptive planning",
+        "simulation_note": "Non-persistent simulation only. Changing this slider does not change your cash, plan, reservations or actual Zakat. Results: simulated cash → projection · remaining · periodic suggestion · progress.",
+        "reset_simulation": "Reset simulation",
+        "simulation_error": "A simulation needs reliable current ownership and market data.",
+        "actual": "Actual Cash Zakat preview: %{amount}. See Overview for its historical evidence.",
+        "actual_unavailable": "Actual Cash Zakat is not established. This savings target is a separate planning projection.",
+        "date_review": "Current Hawl evidence no longer supports the previously suggested date. It is retained as a savings deadline, not a confirmed religious due date.",
+        "saved": "%{percent} saved"
+      },
+      "time": {
+        "title": "Zakat Time Machine",
+        "subtitle": "Understand how your wealth and Nisab have changed over time.",
+        "preview": "Observed evidence under the existing preview policy, not a definitive religious ruling.",
+        "range": "Chart range",
+        "thirty": "30 days",
+        "ninety": "90 days",
+        "full": "Full Hawl",
+        "chart_label": "Historical eligible cash and dated gold-based Nisab",
+        "explore": "Explore a day with the slider or chart",
+        "gaps": "Gaps indicate unavailable evidence. Shaded regions indicate missing data, below-Nisab wealth, or cash requiring review. Above Nisab does not by itself confirm Hawl.",
+        "timeline": "Your Hawl timeline",
+        "empty": "Review historical ownership and eligibility, and wait for reliable dated evidence to explore this chart.",
+        "labels": {
+          "wealth": "Eligible cash",
+          "nisab": "Historical Nisab",
+          "difference": "Above / below Nisab",
+          "gold": "Gold per gram",
+          "above": "Observed above Nisab; Hawl depends on the full evidence.",
+          "below": "Observed below Nisab.",
+          "missing": "Evidence unavailable.",
+          "review": "Incoming cash requires policy review."
+        },
+        "events": {
+          "observed_start": "First qualifying day observed; earlier ownership is not inferred.",
+          "restart": "Possible Hawl restart after the observed interruption.",
+          "interrupted": "Observed cash fell below Nisab under the continuous-Nisab preview.",
+          "new_funds": "Incoming cash requires review; it does not automatically reset or complete Hawl.",
+          "missing": "Unavailable daily evidence begins (%{count} days).",
+          "completed": "A full Hijri year was established under the preview policy."
+        }
+      }
+    },
+    "activerecord": {
+      "attributes": {
+        "zakat/pocket": {
+          "target_date": "Savings target date",
+          "frequency": "Saving frequency",
+          "currency": "Reporting currency",
+          "status": "Plan status"
+        },
+        "zakat/reservation": {
+          "amount": "Amount",
+          "reserved_on": "Reservation date",
+          "currency": "Reporting currency",
+          "note": "Optional note"
+        }
       }
     }
   }

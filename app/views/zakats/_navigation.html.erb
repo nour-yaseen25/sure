@@ -1,0 +1,4 @@
+<nav class="flex gap-2" aria-label="<%= t("zakat.title") %>">
+  <%= render DS::Link.new(text: t("zakat.pocket.overview"), href: zakat_path, variant: controller_name == "zakats" ? :primary : :ghost, icon: "chart-no-axes-combined") %>
+  <%= render DS::Link.new(text: t("zakat.pocket.title"), href: zakat_pocket_path, variant: controller_name == "zakat_pockets" ? :primary : :ghost, icon: "wallet") %>
+</nav>

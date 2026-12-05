@@ -1,0 +1,12 @@
+<%= render DS::Card.new do %>
+  <%= render DS::Disclosure.new(title: t("zakat.pocket.simulation"), align: :left) do %>
+    <div class="space-y-3 pt-3" data-controller="zakat-pocket-simulation" data-zakat-pocket-simulation-url-value="<%= simulate_zakat_pocket_path %>" data-zakat-pocket-simulation-original-value="<%= @assessment.total.to_s("F") %>" data-zakat-pocket-simulation-error-value="<%= t("zakat.pocket.simulation_error") %>">
+      <p class="text-sm text-secondary"><%= t("zakat.pocket.simulation_note") %></p>
+      <label class="block text-sm text-primary"><%= t("zakat.ui.eligible_cash") %> (<%= @pocket.currency %>)
+        <input type="range" autocomplete="off" min="0" max="<%= [@assessment.total * 2, 100_000].max.to_i %>" step="100" value="<%= @assessment.total.to_s("F") %>" class="w-full mt-2" data-zakat-pocket-simulation-target="cash" data-action="change->zakat-pocket-simulation#calculate">
+      </label>
+      <output class="block text-sm text-primary whitespace-pre-line" data-zakat-pocket-simulation-target="result" aria-live="polite"></output>
+      <button type="button" class="text-sm text-primary underline focus-ring" data-action="zakat-pocket-simulation#reset"><%= t("zakat.pocket.reset_simulation") %></button>
+    </div>
+  <% end %>
+<% end %>

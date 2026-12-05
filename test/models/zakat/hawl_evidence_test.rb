@@ -112,6 +112,45 @@ class Zakat::HawlEvidenceTest < ActiveSupport::TestCase
     assert_equal BigDecimal("50000"), assessment.total
   end
 
+  test "chart days and completion events come from the same validated evidence" do
+    reader = Zakat::HawlEvidence.new(user: @user, form: assessment_for.first, assessment: assessment_for.last, market: @market)
+    result = reader.call
+    assert result.completed?
+    assert_equal 356, reader.days.size
+    first = reader.days.first
+    assert_equal @start.iso8601, first[:date]
+    assert_equal Zakat::HijriCalendar.format(@start), first[:hijri]
+    assert_equal BigDecimal("50000"), BigDecimal(first[:wealth])
+    assert_equal BigDecimal("8500"), BigDecimal(first[:nisab])
+    assert_operator Date.iso8601(first[:gold_date]), :<=, @start
+    assert_equal :completed, reader.events.last[:kind]
+    assert_equal @finish, reader.events.last[:date]
+  end
+
+  test "missing gold is a gap with a missing event not an invented zero" do
+    @gold.reject! { |date, _| date.between?(@start + 20, @start + 30) }
+    form, assessment = assessment_for
+    reader = Zakat::HawlEvidence.new(user: @user, form: form, assessment: assessment, market: @market)
+    assert_equal :insufficient, reader.call.status
+    gap = reader.days.find { |day| day[:date] == (@start + 28).iso8601 }
+    assert_nil gap[:nisab]
+    assert_nil gap[:gold]
+    assert_includes gap[:missing], "gold"
+    assert reader.events.any? { |event| event[:kind] == :missing }
+    assert_not reader.events.any? { |event| event[:kind] == :completed }
+  end
+
+  test "partial owned cash and chart reporting currency use dated historical FX" do
+    ExchangeRate.where(from_currency: "USD", to_currency: "EUR", date: @finish).delete_all
+    ExchangeRate.create!(from_currency: "USD", to_currency: "EUR", date: @finish, rate: "0.5")
+    form, assessment = assessment_for(currency: "EUR", ownership: { @account.id => "50" })
+    reader = Zakat::HawlEvidence.new(user: @user, form: form, assessment: assessment, market: @market)
+    reader.call
+    assert_equal BigDecimal("12500"), BigDecimal(reader.days.first[:wealth])
+    assert_equal BigDecimal("4250"), BigDecimal(reader.days.first[:nisab])
+    assert_equal BigDecimal("50"), BigDecimal(reader.days.first[:gold])
+  end
+
   private
     def balance(account, amount, date)
       account.balances.where(date: date, currency: account.currency).delete_all

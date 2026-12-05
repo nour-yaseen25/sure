@@ -7,7 +7,10 @@ class Zakat::HawlTracker
     end
   end
 
+  attr_reader :events
+
   def initialize(points:, from:, through:, policy: Zakat::Policies::ContinuousNisab.new)
+    @events = []
     @points, @from, @through, @policy = points.index_by(&:date), from, through, policy
   end
 
@@ -24,8 +27,10 @@ class Zakat::HawlTracker
       end
       last_qualifies = @policy.qualifies?(point.wealth, point.nisab)
       if last_qualifies
+        @events << { date: date, kind: result.interruptions.any? ? :restart : :observed_start } unless start
         start ||= date
       elsif start && @policy.restart_on_interruption?
+        @events << { date: date, kind: :interrupted }
         result.interruptions << date
         start = nil
       end

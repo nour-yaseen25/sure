@@ -45,7 +45,11 @@ class ZakatsController < ApplicationController
       Zakat::AssessmentForm.new(choices.merge("currency" => choices["currency"].presence || Current.family.currency))
     end
 
-    def prepare_assessment
+    def historical_market
+      Zakat::HistoricalMarketData.new
+    end
+
+    def prepare_assessment(track_hawl: true)
       @market_data = Zakat::MarketData.new
       quote = nil
       if @form.errors.empty? && @form.valid?
@@ -68,8 +72,9 @@ class ZakatsController < ApplicationController
       end
       @assessment = Zakat::CashAssessment.new(user: Current.user, form: @form, gold_quote: quote, market_data: @market_data)
       @assessment.calculate if @form.errors.empty? && @form.valid?
-      @hawl = if @form.errors.empty?
-        Zakat::HawlEvidence.new(user: Current.user, form: @form, assessment: @assessment).call
+      @hawl = if @form.errors.empty? && track_hawl
+        @evidence = Zakat::HawlEvidence.new(user: Current.user, form: @form, assessment: @assessment, market: historical_market)
+        @evidence.call
       else
         Zakat::HawlTracker::Result.new(status: :review, reason: :accounts, interruptions: [], missing: 0)
       end
