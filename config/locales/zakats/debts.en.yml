@@ -1,0 +1,84 @@
+{
+  "en": {
+    "zakat": {
+      "debts": {
+        "title": "Debts & Loans",
+        "subtitle": "Detect your debts, review the principal, and compare an optional cash Zakat preview.",
+        "window": "Review window: after %{from} through %{through} · 12 Hijri months · %{currency}",
+        "outstanding": "Total outstanding liabilities",
+        "deduction": "Potential eligible deductions",
+        "review_count": "Debts requiring review",
+        "detect_review": "Detect & review",
+        "principal_hint": "Only confirmed unpaid principal is considered. The full long-term loan balance is not automatically deducted.",
+        "empty": "No authorized liability accounts were found. Your financial accounts are unchanged.",
+        "status": {
+          "review": "Needs review",
+          "potential": "Potentially deductible",
+          "excluded": "Not included"
+        },
+        "why": {
+          "evidence": "Confirm responsibility, unpaid principal, and repayment conditions before including this debt.",
+          "excluded": "You chose not to include this debt.",
+          "deferred": "No repayments are currently payable in this review period.",
+          "conditions": "The selected provisional repayment conditions are not met.",
+          "changed": "The assessment or account evidence changed. Please review again.",
+          "balance": "A reliable outstanding balance for this date is unavailable.",
+          "principal": "Only your confirmed share of eligible unpaid principal is included.",
+          "fx": "A reliable dated exchange rate is unavailable. No conversion is assumed."
+        },
+        "review_details": "Review details · Why?",
+        "schedule": "Sure projects %{amount} of principal on actual scheduled dates. This is a suggestion, not proof of unpaid repayments.",
+        "choice": {
+          "review": "Needs review",
+          "include": "Review for inclusion",
+          "exclude": "Do not include"
+        },
+        "include_question": "Would you like to review this debt for deduction?",
+        "responsibility": "What percentage of this debt is your responsibility?",
+        "responsibility_hint": "Access to a shared account does not establish your personal responsibility.",
+        "payments_due": "Are repayments payable within this review period?",
+        "unknown": "Not sure",
+        "yes": "Yes",
+        "no": "No",
+        "outstanding_principal": "Confirmed outstanding principal",
+        "principal_due": "Eligible unpaid principal payable in the period",
+        "amount_hint": "Amounts in %{currency}. Exclude interest, penalties and paid installments. Include verified arrears once only; the suggested schedule excludes arrears.",
+        "repayment_affected": "Would paying Zakat affect your ability to repay this debt?",
+        "surplus_assets": "Do you have other surplus assets available to repay it?",
+        "conditions_hint": "This provisional preview requires repayment difficulty and no available surplus assets. Other scholarly approaches differ.",
+        "unpaid_confirmed": "I verified these amounts are unpaid principal only, including any eligible arrears once.",
+        "not_deducted_elsewhere": "This principal has not already been deducted in another Zakat adjustment.",
+        "save": "Save debt review",
+        "compare": "Compare cash Zakat",
+        "enable": "Enable optional provisional debt preview",
+        "apply": "Apply preference",
+        "before": "Original cash Zakat estimate",
+        "after": "After debt adjustment · planning projection",
+        "original_hint": "Your existing assessment remains unchanged. Missing Hawl evidence keeps the original estimate unavailable.",
+        "provisional": "Provisional planning only. Current debt evidence does not establish historical net-of-debt Hawl or a confirmed obligation.",
+        "adjusted_wealth": "Adjusted eligible cash",
+        "difference": "Projected difference",
+        "below": "Adjusted wealth falls below the dated Nisab under this provisional policy.",
+        "pending": "Finish reviewing all debts, or exclude those you do not want to include. Reliable cash and market evidence are also required.",
+        "disabled": "Debt deductions are off by default. Your original assessment is unchanged.",
+        "simulator": "Debt Impact Simulator",
+        "hypothetical": "Hypothetical only. Nothing here is saved or changes Hawl, assessments, financial accounts, or Zakat Pocket.",
+        "simulated_deduction": "Hypothetical eligible principal deduction",
+        "reset": "Reset simulation",
+        "unavailable": "Reliable eligible cash and Nisab are required before simulating.",
+        "sim": {
+          "gross": "Eligible cash",
+          "deduction": "Hypothetical principal",
+          "adjusted": "Adjusted cash",
+          "nisab": "Dynamic Nisab",
+          "before": "Before · projection",
+          "after": "After · projection",
+          "difference": "Difference"
+        },
+        "policy": "About this provisional policy",
+        "policy_text": "Optional cash-only preview based on NZF guidance: eligible unpaid principal payable within the forthcoming lunar year, excluding interest and penalties, subject to repayment need. Deferred obligations are not automatically deducted. This is not a universally accepted or approved religious policy; other Zakat modules and Pocket are not adjusted.",
+        "invalid": "Check the review amounts: principal due cannot exceed confirmed outstanding principal or the recorded debt balance."
+      }
+    }
+  }
+}

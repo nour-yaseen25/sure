@@ -9,4 +9,5 @@
   <%= render DS::Link.new(text: t("asset_zakats.title"), href: asset_zakat_path(date: date&.iso8601), variant: controller_name == "asset_zakats" ? :primary : :ghost) %>
   <%= render DS::Link.new(text: t("zakat.pocket.title"), href: zakat_pocket_path, variant: controller_name == "zakat_pockets" ? :primary : :ghost, icon: "wallet") %>
   <%= render DS::Link.new(text: t("zakat.time.title"), href: "#{cash_zakat_path(date: date&.iso8601, currency: Current.family.currency)}#zakat-time-machine", variant: :ghost) %>
+  <%= render DS::Link.new(text: t("zakat.debts.title"), href: zakat_debts_path, variant: controller_name == "zakat_debts" ? :primary : :ghost, icon: "landmark") %>
 </nav>

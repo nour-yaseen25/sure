@@ -1,0 +1,74 @@
+<% content_for :page_title, t("zakat.debts.title") %>
+<div class="@container space-y-5 pb-8" dir="<%= I18n.locale.to_s.start_with?("ar") ? "rtl" : "ltr" %>">
+  <%= render "zakats/navigation" %>
+  <header class="space-y-2">
+    <h1 class="text-2xl font-semibold text-primary"><%= t("zakat.debts.title") %></h1>
+    <p class="text-sm text-secondary"><%= t("zakat.debts.subtitle") %></p>
+    <p class="text-xs text-secondary"><%= t("zakat.debts.window", from: @debts.date, through: @debts.through, currency: @form.currency) %></p>
+  </header>
+  <div class="grid grid-cols-1 @lg:grid-cols-3 gap-3">
+    <% [["outstanding", debt_money(@debts.outstanding)], ["deduction", debt_money(@debts.deduction)], ["review_count", @debts.review_count]].each do |label, value| %>
+      <%= render DS::Card.new do %><p class="text-sm text-secondary"><%= t("zakat.debts.#{label}") %></p><p class="text-xl font-semibold text-primary mt-2 privacy-sensitive"><%= value %></p><% end %>
+    <% end %>
+  </div>
+  <%= render DS::Card.new do %>
+    <h2 class="text-lg font-medium text-primary"><%= t("zakat.debts.detect_review") %></h2>
+    <p class="text-sm text-secondary my-3"><%= t("zakat.debts.principal_hint") %></p>
+    <% if @debts.rows.empty? %><p class="text-sm text-secondary py-4"><%= t("zakat.debts.empty") %></p><% end %>
+    <div class="divide-y divide-primary">
+      <% @debts.rows.each do |row| %>
+        <div class="py-4 space-y-3" id="debt-<%= row.account.id %>">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3"><%= icon(debt_icon(row.account)) %><div><h3 class="font-medium text-primary privacy-sensitive"><%= row.account.name %></h3><p class="text-sm text-secondary privacy-sensitive"><%= debt_money(row.balance, row.account.currency) %> · <%= row.account.currency %></p></div></div>
+            <div class="text-end"><%= render DS::Pill.new(label: t("zakat.debts.status.#{row.status}"), tone: row.status == :review ? :warning : :info) %><p class="text-sm text-primary mt-2 privacy-sensitive"><%= debt_money(row.conversion&.amount) %></p></div>
+          </div>
+          <p class="text-xs text-secondary"><%= t("zakat.debts.why.#{row.reason}") %></p>
+          <% if row.conversion&.rate && row.account.currency != @form.currency %><p class="text-xs text-secondary"><%= row.account.currency %> → <%= @form.currency %> · <%= row.conversion.rate.to_s("F") %> · <%= row.conversion.date %> · <%= row.conversion.provider %></p><% end %>
+          <details class="rounded-lg border border-primary p-3" <%= "open" if @row&.account&.id == row.account.id %>>
+            <summary class="cursor-pointer text-sm font-medium text-primary"><%= t("zakat.debts.review_details") %></summary>
+            <div class="pt-4 space-y-3">
+              <% if row.suggested_principal %><p class="text-sm text-secondary"><%= t("zakat.debts.schedule", amount: debt_money(row.suggested_principal, row.account.currency)) %></p><% end %>
+              <%= styled_form_with model: row.review, scope: :debt, namespace: "debt_#{row.account.id}", url: zakat_debts_path(account_id: row.account.id), method: :patch, data: { turbo: false, controller: "debt-review" }, class: "space-y-4" do |f| %>
+                <%= hidden_field_tag "debt[context]", row.context, id: "context_#{row.account.id}" %>
+                <%= f.select :choice, %w[review include exclude].map { |x| [t("zakat.debts.choice.#{x}"), x] }, { label: t("zakat.debts.include_question") }, data: { debt_review_target: "choice", action: "change->debt-review#toggle" } %>
+                <div data-debt-review-target="questions" class="space-y-4">
+                  <p class="text-xs text-secondary"><%= t("zakat.debts.responsibility_hint") %></p>
+                  <%= f.number_field :responsibility, label: t("zakat.debts.responsibility"), min: 0.01, max: 100, step: "any", id: "responsibility_#{row.account.id}" %>
+                  <%= f.select :payments_due, [[t("zakat.debts.unknown"), ""], [t("zakat.debts.yes"), "yes"], [t("zakat.debts.no"), "no"]], { label: t("zakat.debts.payments_due") } %>
+                  <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+                    <%= f.number_field :outstanding_principal, label: t("zakat.debts.outstanding_principal"), min: 0, max: row.balance, step: "any", id: "principal_#{row.account.id}" %>
+                    <%= f.number_field :principal_due, label: t("zakat.debts.principal_due"), value: row.review.principal_due || row.suggested_principal, min: 0, max: row.balance, step: "any", id: "due_#{row.account.id}" %>
+                  </div>
+                  <p class="text-xs text-secondary"><%= t("zakat.debts.amount_hint", currency: row.account.currency) %></p>
+                  <%= f.select :repayment_affected, [[t("zakat.debts.unknown"), ""], [t("zakat.debts.yes"), "yes"], [t("zakat.debts.no"), "no"]], { label: t("zakat.debts.repayment_affected") } %>
+                  <%= f.select :surplus_assets, [[t("zakat.debts.unknown"), ""], [t("zakat.debts.yes"), "yes"], [t("zakat.debts.no"), "no"]], { label: t("zakat.debts.surplus_assets") } %>
+                  <p class="text-xs text-secondary"><%= t("zakat.debts.conditions_hint") %></p>
+                  <label class="flex gap-2 text-sm text-primary"><%= f.check_box :unpaid_confirmed, id: "unpaid_#{row.account.id}" %><%= t("zakat.debts.unpaid_confirmed") %></label>
+                  <label class="flex gap-2 text-sm text-primary"><%= f.check_box :not_deducted_elsewhere, id: "duplicate_#{row.account.id}" %><%= t("zakat.debts.not_deducted_elsewhere") %></label>
+                </div>
+                <%= f.submit t("zakat.debts.save") %>
+              <% end %>
+            </div>
+          </details>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <%= render DS::Card.new do %>
+    <h2 class="text-lg font-medium text-primary"><%= t("zakat.debts.compare") %></h2>
+    <%= styled_form_with scope: :debt_preview, url: zakat_debts_path, method: :patch, data: { turbo: false }, class: "my-4 flex flex-wrap items-center gap-3" do |f| %>
+      <label class="flex gap-2 text-sm text-primary"><%= f.check_box :enabled, checked: @debts.enabled %><%= t("zakat.debts.enable") %></label><%= f.submit t("zakat.debts.apply") %>
+    <% end %>
+    <div class="grid grid-cols-1 @lg:grid-cols-2 gap-4">
+      <div><p class="text-sm text-secondary"><%= t("zakat.debts.before") %></p><p class="text-2xl font-semibold text-primary privacy-sensitive mt-2"><%= debt_money(@debts.original) %></p><p class="text-xs text-secondary"><%= t("zakat.debts.original_hint") %></p></div>
+      <div><p class="text-sm text-secondary"><%= t("zakat.debts.after") %></p><p class="text-2xl font-semibold text-primary privacy-sensitive mt-2"><%= debt_money(@debts.after) %></p><p class="text-xs text-secondary"><%= t("zakat.debts.provisional") %></p></div>
+    </div>
+    <% if @debts.after %>
+      <div class="h-2 bg-container-inset rounded-full overflow-hidden mt-4" aria-hidden="true"><div class="h-full bg-primary rounded-full" style="width: <%= @debts.before&.positive? ? (@debts.after / @debts.before * 100).clamp(0, 100).round : 0 %>%"></div></div>
+      <p class="text-sm text-secondary mt-3"><%= t("zakat.debts.adjusted_wealth") %>: <%= debt_money(@debts.adjusted_wealth) %> · <%= t("zakat.debts.difference") %>: <%= debt_money(@debts.difference) %></p>
+      <% if @debts.adjusted_wealth < @debts.nisab %><p class="text-sm text-secondary mt-2"><%= t("zakat.debts.below") %></p><% end %>
+    <% else %><p class="text-sm text-secondary mt-4"><%= t(@debts.enabled ? "zakat.debts.pending" : "zakat.debts.disabled") %></p><% end %>
+  <% end %>
+  <%= render "simulator" %>
+  <details class="text-sm text-secondary"><summary class="cursor-pointer"><%= t("zakat.debts.policy") %></summary><p class="my-3"><%= t("zakat.debts.policy_text") %></p><%= link_to "National Zakat Foundation", "https://nzf.org.uk/knowledge/which-debts-can-be-deducted-from-my-zakat-calculation/", class: "underline", target: "_blank", rel: "noopener noreferrer" %></details>
+</div>

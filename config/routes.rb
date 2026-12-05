@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   resource :zakat, only: %i[show create], controller: "zakats" do
     get :cash
   end
+  resource :zakat_debts, only: %i[show update], controller: "zakat_debts"
   resource :zakat_pocket, only: %i[show create update destroy], controller: "zakat_pockets" do
     get :simulate
     resources :reservations, only: %i[create update destroy], controller: "zakat_reservations"
