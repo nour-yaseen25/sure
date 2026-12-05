@@ -55,6 +55,7 @@ class ZakatPocketsController < ZakatsController
     def load_current(observe: true, track_hawl: true)
       @pocket = Zakat::Pocket.find_by(user: Current.user)
       settings = Current.user.preferences&.fetch("cash_zakat_v1", {}) || {}
+      @navigation_date = Zakat::AssessmentForm.new(settings.slice("assessment_date")).assessment_date
       currency = @pocket&.currency || settings["currency"].presence || Current.family.currency
       choices = settings.slice("ownership", "eligibility", "history_confirmed")
       choices["history_confirmed"] = false if settings["assessment_date"] != Date.current.iso8601 || settings["history_start_date"].present?

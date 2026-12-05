@@ -112,6 +112,8 @@ class ZakatPocketsControllerTest < ActionDispatch::IntegrationTest
     ENV["METALS_DEV_API_KEY"] = nil
     get zakat_pocket_path(locale: "en")
     assert_includes response.body, "current projection is unavailable"
+    assert_select "a[href=?]", cash_zakat_path(date: Date.current, currency: "USD")
+    assert_includes response.body, "Review Cash assessment"
     assert_equal 100, pocket.reserved
     get simulate_zakat_pocket_path, params: { cash: "30000" }
     assert_response :unprocessable_entity

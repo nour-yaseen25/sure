@@ -4,6 +4,7 @@
 <% end %>
 
 <div class="space-y-6">
+  <%= render "zakats/navigation" %>
   <header>
     <h1 class="text-2xl font-semibold text-primary"><%= t("asset_zakats.title") %></h1>
     <p class="text-sm text-secondary"><%= t("asset_zakats.method") %></p>
@@ -63,7 +64,7 @@
   <%= render "asset_zakats/breakdown", assessment: @assessment %>
 
   <% AssetZakat::ACCOUNT_TYPES.each do |type| %>
-    <section class="space-y-3">
+    <section id="asset-zakat-<%= type.downcase %>" class="space-y-3">
       <h2 class="text-lg font-semibold"><%= t("asset_zakats.groups.#{type}") %></h2>
       <% rows = @assessment.rows.select { |row| row.account.accountable_type == type } %>
       <% if rows.empty? %>

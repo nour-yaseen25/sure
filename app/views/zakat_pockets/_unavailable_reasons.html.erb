@@ -1,0 +1,16 @@
+<% if @projection.unavailable_reasons.any? %>
+  <% review_reasons = %i[ownership eligibility sync history fx] %>
+  <ul class="list-disc space-y-1 pl-5 text-sm text-secondary">
+    <% @projection.unavailable_reasons.each do |reason| %>
+      <% key = if review_reasons.include?(reason)
+        "zakat.review_reasons.#{reason}"
+      elsif reason == :invalid_assessment
+        "zakat.pocket.invalid_assessment"
+      else
+        "zakat.issues.#{reason}"
+      end %>
+      <li><%= t(key) %></li>
+    <% end %>
+  </ul>
+  <%= render DS::Link.new(text: t("zakat.pocket.review_cash"), href: cash_zakat_path(date: Date.current, currency: @pocket.currency)) %>
+<% end %>

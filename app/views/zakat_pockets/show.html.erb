@@ -5,6 +5,7 @@
   <% @form.errors.full_messages.each do |message| %><%= render DS::Alert.new(message: message, variant: :warning) %><% end %>
   <% unless @pocket.persisted? %>
   <%= render DS::Alert.new(message: t("zakat.pocket.states.#{@projection.status}"), variant: @projection.status == :ready ? :info : :warning) %>
+  <%= render "unavailable_reasons" if @projection.status == :unavailable %>
 
     <%= render DS::Card.new do %>
       <h2 class="text-xl font-medium text-primary"><%= t("zakat.pocket.empty_title") %></h2>
