@@ -1,7 +1,7 @@
 module AssetZakat
   class Assessment
     Observation = Data.define(:amount, :currency, :date, :updated_at, :source, :label)
-    Row = Data.define(:account, :answer, :observation, :recorded_value, :fx, :opening, :decision, :recorded_observation)
+    Row = Data.define(:account, :answer, :observation, :recorded_value, :fx, :opening, :decision, :market_value)
     Contribution = Data.define(:owner_id, :account_id, :date, :currency, :wealth, :potential) do
       def contribution_key
         [ owner_id, date, :trade_asset, account_id ]
@@ -35,19 +35,29 @@ module AssetZakat
       end
     end
 
-    def history_values
-      rows.group_by do |row|
-        observation = row.recorded_observation
-        if row.recorded_value.nil?
-          :missing
-        elsif observation.date.nil? || observation.source == :purchase_anchor
-          :reference
-        elsif observation.date < date
-          :carried
-        else
-          :observed
+    EXEMPT_STATUSES = %i[personal rental business non_exchange changed sold].freeze
+
+    def breakdown
+      buckets = { eligible: 0.to_d, exempt: 0.to_d, other_owners: 0.to_d, unresolved: 0.to_d }
+      rows.each do |row|
+        unless row.market_value&.positive?
+          buckets[:unresolved] += [row.recorded_value || 0, 0].max
+          next
         end
+
+        share = AssetZakat.decimal(row.answer["ownership_percent"])
+        other = share&.positive? && share <= 100 ? row.market_value * (100 - share) / 100 : 0.to_d
+        buckets[:other_owners] += other
+        bucket = if row.decision.status == :provisional
+          :eligible
+        elsif EXEMPT_STATUSES.include?(row.decision.status)
+          :exempt
+        else
+          :unresolved
+        end
+        buckets[bucket] += row.market_value - other
       end
+      buckets
     end
 
     # A user confirms the association to an asset. The transaction remains
@@ -91,10 +101,9 @@ module AssetZakat
         # A present-day balance without a dated entry is useful as a record,
         # but cannot establish the market value on an assessment date.
         rate = fx_for(observation.currency) if observation
-        market = observation.amount * rate if rate && observation_token(observation) &&
-          (observation.source == :appraisal || answer["confirmed_market_value"] == observation_token(observation))
+        market = observation.amount * rate if rate && market_observation?(observation)
         Row.new(account, answer, observation, recorded, @fx[observation&.currency], opening,
-          AssetZakat.decide(answer, date: date, market_value: market, profile: profile), recorded_observation)
+          AssetZakat.decide(answer, date: date, market_value: market, profile: profile), market)
       end
 
       def appraisal_for(account, answer)
@@ -139,14 +148,8 @@ module AssetZakat
         record.rate if record && ExchangeRate.valid_rate?(record.rate)
       end
 
-    public
-
-      # A changed ledger observation must be reviewed again. Appraisals
-      # explicitly supplied for this assessment date confirm themselves.
-      def observation_token(observation)
-        return unless observation&.date == date && %i[valuation provider_estimate appraisal].include?(observation.source)
-
-        [ observation.source, observation.date, observation.amount.to_d.to_s("F"), observation.currency, observation.updated_at.to_s ].join(":")
+      def market_observation?(observation)
+        observation&.date == date && %i[valuation provider_estimate appraisal].include?(observation.source)
       end
   end
 end

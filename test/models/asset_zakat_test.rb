@@ -23,6 +23,15 @@ class AssetZakatTest < ActiveSupport::TestCase
     assert_equal :provisional, decision(100_000).status
   end
 
+  test "Hawl completes on the lunar anniversary of the original qualifying capital" do
+    start = Zakat::HijriCalendar.to_date(1445, 8, 1)
+    anniversary = Zakat::HijriCalendar.to_date(1446, 8, 1)
+    answer = @trade.merge("hawl_started_on" => start.iso8601).except("hawl_due_on")
+    assert_equal anniversary, AssetZakat.hawl_due_on(answer, date: anniversary - 1)
+    assert_equal :hawl_incomplete, AssetZakat.decide(answer, date: anniversary - 1, market_value: 100_000).status
+    assert_equal 2500, AssetZakat.decide(answer, date: anniversary, market_value: 100_000).potential
+  end
+
   test "requires qualifying acquisition intent and continuing trade use" do
     %w[gift inheritance].each do |method|
       assert_equal :non_exchange, decision(nil, "acquisition" => method).status

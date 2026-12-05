@@ -2,16 +2,9 @@ class AssetZakatsController < ApplicationController
   before_action :set_date
 
   def show
-    @saved = saved_dates.fetch(@date.iso8601, {})
-    @assessment = build_assessment(@date, @saved)
-    saved_history = saved_dates.keys.filter_map { |key| AssetZakat.parse_date(key) }.select { |date| date < @date }
-    accounts = AssetZakat::Assessment.accounts_for(Current.user)
-    observed_history = Entry.valuations.where(account_id: accounts.select(:id), date: ...@date)
-      .distinct.order(date: :desc).limit(5).pluck(:date)
-    @history = (saved_history | observed_history).sort.last(5).map do |date|
-      build_assessment(date, saved_dates.fetch(date.iso8601, {}))
-    end
-    @history << @assessment
+    dates = saved_dates
+    @saved = dates.fetch(@date.iso8601, {})
+    @assessment = AssetZakat::Assessment.new(user: Current.user, date: @date, answers: applicable_answers(dates))
   end
 
   def update
@@ -19,11 +12,12 @@ class AssetZakatsController < ApplicationController
     Current.user.with_locked_preferences do |preferences|
       dates = preferences["asset_zakat"] ||= {}
       answers = dates.fetch(@date.iso8601, {}).deep_dup
+      effective = applicable_answers(dates)
       if params[:bulk] == "1" || params[:bulk_purpose].present? || params[:bulk_full] == "1"
-        apply_bulk(accounts, answers)
+        apply_bulk(accounts, answers, effective)
       else
         account = accounts.find(params[:account_id])
-        answers[account.id] = individual_answer(account, answers.fetch(account.id, {}))
+        answers[account.id] = individual_answer(account, effective.fetch(account.id, {}))
       end
       dates[@date.iso8601] = answers
     end
@@ -43,24 +37,40 @@ class AssetZakatsController < ApplicationController
       Current.user.preferences&.fetch("asset_zakat", {}) || {}
     end
 
-    def build_assessment(date, answers)
-      AssetZakat::Assessment.new(user: Current.user, date: date, answers: answers)
+    def applicable_answers(dates)
+      earlier = dates.keys.filter_map { |key| AssetZakat.parse_date(key) }.select { |date| date < @date }.sort
+      carried = earlier.each_with_object({}) do |date, answers|
+        dates.fetch(date.iso8601).each do |id, answer|
+          stable = answer.slice("purpose", "ownership_percent", "acquisition")
+          if stable["purpose"] == "resale" && stable["acquisition"] == "exchange" && !%w[changed sold].include?(answer["trade_state"])
+            stable.merge!(answer.slice("hawl_started_on", "hawl_due_on"))
+          end
+          answers[id] = stable
+        end
+      end
+      carried.merge(dates.fetch(@date.iso8601, {}))
     end
 
-    def apply_bulk(accounts, answers)
+    def apply_bulk(accounts, answers, effective)
       purpose = params[:bulk_purpose].presence
       raise ArgumentError if (purpose && !AssetZakat::PURPOSES.include?(purpose)) || (!purpose && params[:bulk_full] != "1")
 
       accounts.pluck(:id).each do |id|
-        answer = answers[id] ||= {}
-        answer["purpose"] ||= purpose if purpose
-        answer["ownership_percent"] ||= "100" if params[:bulk_full] == "1"
+        previous = effective.fetch(id, {})
+        additions = {}
+        additions["purpose"] = purpose if purpose && previous["purpose"].blank?
+        additions["ownership_percent"] = "100" if params[:bulk_full] == "1" && previous["ownership_percent"].blank?
+        answers[id] = previous.merge(additions) if additions.any?
       end
     end
 
     def individual_answer(account, previous)
       input = params.require(:answer).permit(:purpose, :ownership_percent, :acquisition, :trade_state,
-        :hawl_due_on, :appraisal_amount, :confirmed_market_value, :rent_entry_id, :sale_entry_id)
+        :hawl_started_on, :use_purchase_date, :appraisal_amount, :rent_entry_id, :sale_entry_id)
+      if input.delete(:use_purchase_date) == "1" && input[:hawl_started_on].blank?
+        input[:hawl_started_on] = account.opening_anchor_date&.iso8601 if account.has_opening_anchor?
+      end
+      input.delete(:hawl_started_on) if input[:hawl_started_on].blank? && previous["hawl_due_on"].present?
       answer = previous.merge(input.to_h.transform_values { |value| value.to_s.strip.presence }).compact
 
       { "purpose" => AssetZakat::PURPOSES, "acquisition" => AssetZakat::ACQUISITIONS, "trade_state" => AssetZakat::TRADE_STATES }.each do |key, options|
@@ -70,8 +80,13 @@ class AssetZakatsController < ApplicationController
         share = AssetZakat.decimal(answer["ownership_percent"])
         raise ArgumentError unless share&.positive? && share <= 100
       end
-      if answer["hawl_due_on"] && !AssetZakat.parse_date(answer["hawl_due_on"])
-        raise ArgumentError
+      if answer["hawl_started_on"]
+        start = AssetZakat.parse_date(answer["hawl_started_on"])
+        raise ArgumentError unless start && start.between?(Entry.min_supported_date, @date)
+        answer.delete("hawl_due_on")
+      end
+      if answer["purpose"] != "resale" || answer["acquisition"] != "exchange" || %w[changed sold].include?(answer["trade_state"])
+        answer.except!("hawl_started_on", "hawl_due_on")
       end
       if answer["appraisal_amount"]
         amount = AssetZakat.decimal(answer["appraisal_amount"])

@@ -7,8 +7,13 @@ en:
     save: Save answers
     saved: Answers saved for this date.
     invalid: Check the dates, ownership percentage, appraisal, and transaction IDs.
-    history: Recorded value by assessment date
-    breakdown: Assessment breakdown
+    breakdown: Where the asset value falls
+    buckets:
+      eligible: Eligible trade wealth
+      exempt: Exempt assets
+      other_owners: Other owners' shares
+      unresolved: Unresolved assets
+    breakdown_hint: "Values are shown for this assessment date. Earlier recorded amounts appear under unresolved. Assets with no known amount have no slice."
     bulk_heading: Answer for several assets
     bulk_hint: Bulk answers fill blanks on this date. Open an asset below to set an exception.
     bulk_purpose:
@@ -21,14 +26,7 @@ en:
     saved_for_date: Answers saved for this date
     unanswered: Unanswered
     saved_share: "%{percent}% owned"
-    history_hint: Each bar shows amounts with the same source. Missing values have no bar.
-    history_kind:
-      observed: Dated observations
-      carried: Carried-forward observations
-      reference: Opening or undated values
-    history_missing:
-      one: No recorded value for 1 asset
-      other: "No recorded value for %{count} assets"
+    reused: Reused from an earlier assessment
     stale:
       one: The latest observation is 1 day old. A valuation for this assessment date is needed for trade.
       other: "The latest observation is %{count} days old. A valuation for this assessment date is needed for trade."
@@ -36,15 +34,20 @@ en:
     ownership: "Your ownership share (%)"
     acquisition: How did you acquire it?
     trade_state: What happened to the trade asset by this date?
-    hawl: Confirmed lunar year completion date
-    hawl_hint: "Use the applicable lunar anniversary. If earlier qualifying trading capital funded the purchase, use the anniversary that carries over."
-    confirm_market: Confirm this recorded value reflects fair market value on the assessment date
+    hawl: Hawl start date
+    hawl_hint: "Use the acquisition date for a new Hawl. If you reused qualifying trading capital, enter its original Hawl start date. Sure calculates the lunar anniversary."
+    hawl_completes: "Lunar year completes %{date}"
+    edit_hawl: Change Hawl start
+    use_purchase: "Use %{date} as the Hawl start. I confirm this was the acquisition date and that no earlier Hawl carries over."
+    purpose_hint: "Personal use means you bought it for yourself. Rental means you bought it to earn rent, business means you use it to operate a business, and resale means you bought it intending to sell it."
+    acquisition_hint: "A purchase or exchange means you gave something in return. A gift or inheritance means you received it without an exchange."
     appraisal: "Assessment-date appraisal (%{currency})"
     as_is: "Use the property's value in its condition on this date. For a building under construction, use its unfinished value."
     edit: Edit saved answers
     answer: Answer assessment questions
-    valuation_details: Valuation evidence
-    opening: "Opening record %{value} · %{date}. Confirm the actual acquisition date separately."
+    valuation_details: Market value
+    update_market: Update market value for this date
+    save_market: Save market value
     references: Calculation rules and Islamic references
     rules: "Qualifying trade assets contribute fair market value × your ownership share. The provisional estimate is 2.5% of that amount. The calculation uses gross value before loans or mortgages."
     crops: Agricultural produce requires its own assessment.
@@ -53,13 +56,12 @@ en:
     receipt_evidence: Add rent or sale receipts
     sale_entry: "Confirmed sale entry IDs (comma separated)"
     contribution: "Assessable value %{wealth} · Potential contribution %{potential}"
+    formula: "%{market} × %{share}% × 2.5% = %{potential}"
     asset_zero: "Asset contribution %{amount}"
     age:
       one: 1 day before assessment
       other: "%{count} days before assessment"
-    updated: "Updated %{time}"
     carried: Carried forward for display
-    fx: "FX %{rate} %{from} → %{to} · %{date}"
     fx_missing: Exact-date exchange rate needed.
     empty: No accessible accounts of this type.
     no_data: No recorded value
@@ -99,10 +101,10 @@ en:
       trade_state_required: Confirm whether this asset remained held for resale.
       changed: Changing this trade asset to own use ended its trade treatment.
       sold: Sold asset. Review the proceeds with Cash.
-      hawl_required: Confirm the applicable lunar year completion date.
+      hawl_required: Enter the Hawl start date.
       hawl_incomplete: The applicable lunar year was incomplete on this date.
       ownership_required: Confirm your beneficial ownership percentage.
-      valuation_required: Confirm a dated market value or enter a dated appraisal. Foreign values also require an exact-date exchange rate.
+      valuation_required: A market value for this date is needed. Foreign values also need an exchange rate for this date.
       provisional: Held for resale through a qualifying exchange, with Hawl completed. Awaiting combined Nisab check.
     observations:
       purchase_anchor: Recorded opening value

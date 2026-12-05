@@ -1,11 +1,13 @@
-<%# locals: (row:, assessment:) %>
+<%# locals: (row:, assessment:, saved:) %>
 <% account = row.account %>
 <% answer = row.answer %>
 <% observation = row.observation %>
+<% held_trade = answer["purpose"] == "resale" && answer["acquisition"] == "exchange" && answer["trade_state"] == "held" %>
+<% due_on = AssetZakat.hawl_due_on(answer, date: assessment.date) %>
 <article class="space-y-3 rounded-xl border border-primary bg-container p-4">
   <div class="flex flex-wrap justify-between gap-2">
     <h3 class="privacy-sensitive font-semibold"><%= link_to account.name, account_path(account) %></h3>
-    <span class="text-sm text-secondary"><%= t(answer.present? ? "asset_zakats.saved_for_date" : "asset_zakats.unanswered") %></span>
+    <span class="text-sm text-secondary"><%= t(saved ? "asset_zakats.saved_for_date" : answer.present? ? "asset_zakats.reused" : "asset_zakats.unanswered") %></span>
   </div>
   <% if answer["purpose"].present? %>
     <p class="text-sm text-secondary">
@@ -14,11 +16,13 @@
     </p>
   <% end %>
   <p class="text-sm"><%= t("asset_zakats.status.#{row.decision.status}") %></p>
+  <% if held_trade && due_on %><p class="text-sm text-secondary"><%= t("asset_zakats.hawl_completes", date: l(due_on)) %></p><% end %>
   <% if observation&.date && observation.date < assessment.date %>
     <p class="text-sm text-secondary"><%= t("asset_zakats.stale", count: (assessment.date - observation.date).to_i) %></p>
   <% end %>
   <% if row.decision.status == :provisional %>
     <p class="privacy-sensitive text-sm"><%= t("asset_zakats.contribution", wealth: format_money(Money.new(row.decision.wealth, assessment.currency)), potential: format_money(Money.new(row.decision.potential, assessment.currency))) %></p>
+    <p class="privacy-sensitive text-sm"><%= t("asset_zakats.formula", market: format_money(Money.new(row.market_value, assessment.currency)), share: answer["ownership_percent"], potential: format_money(Money.new(row.decision.potential, assessment.currency))) %></p>
   <% elsif row.decision.wealth == 0 %>
     <p class="text-sm"><%= t("asset_zakats.asset_zero", amount: format_money(Money.new(0, assessment.currency))) %></p>
   <% end %>
@@ -27,14 +31,6 @@
   <% end %>
   <details>
     <summary class="cursor-pointer text-sm font-medium"><%= t("asset_zakats.valuation_details") %></summary>
-    <% if row.opening %>
-      <p class="mt-1 text-sm text-secondary privacy-sensitive"><%= t("asset_zakats.opening", value: format_money(row.opening.amount_money), date: l(row.opening.date)) %></p>
-    <% end %>
-    <% if account.vehicle? %>
-      <p class="text-sm text-secondary privacy-sensitive"><%= [account.accountable.year, account.accountable.make, account.accountable.model, [account.accountable.mileage_value, account.accountable.mileage_unit].compact.join(" ").presence].compact.join(" · ") %></p>
-    <% elsif (address = account.accountable.address) %>
-      <p class="text-sm text-secondary privacy-sensitive"><%= [address.line1, address.locality, address.region, address.postal_code, address.country].compact_blank.join(", ") %></p>
-    <% end %>
     <% if observation %>
       <p class="mt-1 text-sm text-secondary privacy-sensitive">
         <%= format_money(Money.new(observation.amount, observation.currency)) %> · <%= observation.currency %> ·
@@ -43,25 +39,33 @@
           · <%= l(observation.date) %> · <%= t("asset_zakats.age", count: (assessment.date - observation.date).to_i) %>
           <% if observation.date < assessment.date %> · <%= t("asset_zakats.carried") %><% end %>
         <% end %>
-        <% if observation.updated_at %>
-          · <%= t("asset_zakats.updated", time: observation.updated_at) %>
-        <% end %>
       </p>
       <% if %i[provider_estimate tax_assessment estimate_or_tax_assessment].include?(observation.source) %><p class="text-sm"><%= observation.label %></p><% end %>
-      <% if row.fx %><p class="text-sm"><%= t("asset_zakats.fx", rate: row.fx.rate.to_d.to_s("F"), from: row.fx.from_currency, to: row.fx.to_currency, date: l(row.fx.date)) %></p><% end %>
       <% if observation.currency != assessment.currency && row.fx.nil? %><p class="text-sm"><%= t("asset_zakats.fx_missing") %></p><% end %>
     <% else %>
       <p class="text-sm text-secondary"><%= t("asset_zakats.no_data") %></p>
+    <% end %>
+    <% if held_trade %>
+      <details class="mt-2">
+        <summary class="cursor-pointer text-sm"><%= t("asset_zakats.update_market") %></summary>
+        <%= styled_form_with url: asset_zakat_path(date: assessment.date), method: :patch, scope: :answer, namespace: "market_#{account.id}", class: "mt-2 max-w-xl space-y-2" do |form| %>
+          <%= hidden_field_tag :account_id, account.id, id: nil %>
+          <%= form.number_field :appraisal_amount, value: answer["appraisal_amount"], min: 0.01, step: "any", label: t("asset_zakats.appraisal", currency: account.currency) %>
+          <% if account.property? %><p class="text-sm text-secondary"><%= t("asset_zakats.as_is") %></p><% end %>
+          <%= render DS::Button.new(text: t("asset_zakats.save_market"), type: :submit) %>
+        <% end %>
+      </details>
     <% end %>
   </details>
   <details>
     <summary class="cursor-pointer text-sm font-medium"><%= t(answer.present? ? "asset_zakats.edit" : "asset_zakats.answer") %></summary>
     <%= styled_form_with url: asset_zakat_path(date: assessment.date), method: :patch, scope: :answer,
       namespace: "asset_#{account.id}", class: "mt-3 max-w-xl space-y-3",
-      data: { controller: "asset-zakat-form", action: "input->asset-zakat-form#update change->asset-zakat-form#update", asset_zakat_form_date_value: assessment.date.iso8601 } do |form| %>
+      data: { controller: "asset-zakat-form", action: "change->asset-zakat-form#update" } do |form| %>
       <%= hidden_field_tag :account_id, account.id, id: nil %>
       <%= form.select :purpose, AssetZakat::PURPOSES.map { |purpose| [t("asset_zakats.purposes.#{purpose}"), purpose] },
         { include_blank: true, selected: answer["purpose"], label: t("asset_zakats.purpose") }, { data: { asset_zakat_form_target: "purpose" } } %>
+      <p class="text-sm text-secondary"><%= t("asset_zakats.purpose_hint") %></p>
       <% ownership_needed = answer["purpose"] == "rental" || (answer["purpose"] == "resale" && answer["acquisition"] == "exchange" && answer["trade_state"] == "held") %>
       <%= tag.fieldset hidden: !ownership_needed, disabled: !ownership_needed, data: { asset_zakat_form_target: "ownershipFields" } do %>
         <%= form.number_field :ownership_percent, label: t("asset_zakats.ownership"), value: answer["ownership_percent"], min: 0, max: 100, step: "any" %>
@@ -69,29 +73,25 @@
       <% resale = answer["purpose"] == "resale" %>
       <% exchange = resale && answer["acquisition"] == "exchange" %>
       <% held = exchange && answer["trade_state"] == "held" %>
-      <% due_on = AssetZakat.parse_date(answer["hawl_due_on"]) %>
-      <% due = held && due_on && due_on <= assessment.date %>
       <%= tag.fieldset hidden: !resale, disabled: !resale, data: { asset_zakat_form_target: "acquisitionFields" } do %>
         <%= form.select :acquisition, AssetZakat::ACQUISITIONS.map { |method| [t("asset_zakats.acquisitions.#{method}"), method] },
           { include_blank: true, selected: answer["acquisition"], label: t("asset_zakats.acquisition") }, { data: { asset_zakat_form_target: "acquisition" } } %>
+        <p class="text-sm text-secondary"><%= t("asset_zakats.acquisition_hint") %></p>
       <% end %>
       <%= tag.fieldset hidden: !exchange, disabled: !exchange, data: { asset_zakat_form_target: "tradeStateFields" } do %>
         <%= form.select :trade_state, AssetZakat::TRADE_STATES.map { |state| [t("asset_zakats.trade_states.#{state}"), state] },
           { include_blank: true, selected: answer["trade_state"], label: t("asset_zakats.trade_state") }, { data: { asset_zakat_form_target: "tradeState" } } %>
       <% end %>
       <%= tag.fieldset hidden: !held, disabled: !held, data: { asset_zakat_form_target: "hawlFields" } do %>
-        <%= form.date_field :hawl_due_on, value: answer["hawl_due_on"], label: t("asset_zakats.hawl"), data: { asset_zakat_form_target: "hawl" } %>
-        <p class="text-sm text-secondary"><%= t("asset_zakats.hawl_hint") %></p>
-      <% end %>
-      <%= tag.fieldset hidden: !due, disabled: !due, class: "space-y-3", data: { asset_zakat_form_target: "valuationFields" } do %>
-        <% if (token = assessment.observation_token(observation)) && observation.source != :appraisal %>
-          <%= form.label :confirmed_market_value do %>
-            <%= form.check_box :confirmed_market_value, { checked: answer["confirmed_market_value"] == token }, token, "" %>
-            <%= t("asset_zakats.confirm_market") %>
+        <% if due_on %><details><summary class="cursor-pointer text-sm"><%= t("asset_zakats.edit_hawl") %></summary><% end %>
+          <%= form.date_field :hawl_started_on, value: answer["hawl_started_on"], max: assessment.date, label: t("asset_zakats.hawl") %>
+          <p class="text-sm text-secondary"><%= t("asset_zakats.hawl_hint") %></p>
+          <% if row.opening && answer["hawl_started_on"].blank? && due_on.nil? %>
+            <%= form.label :use_purchase_date do %>
+              <%= form.check_box :use_purchase_date %> <%= t("asset_zakats.use_purchase", date: l(row.opening.date)) %>
+            <% end %>
           <% end %>
-        <% end %>
-        <%= form.number_field :appraisal_amount, value: answer["appraisal_amount"], min: 0.01, step: "any", label: t("asset_zakats.appraisal", currency: account.currency) %>
-        <% if account.property? %><p class="text-sm text-secondary"><%= t("asset_zakats.as_is") %></p><% end %>
+        <% if due_on %></details><% end %>
       <% end %>
       <details>
         <summary class="cursor-pointer text-sm"><%= t("asset_zakats.receipt_evidence") %></summary>

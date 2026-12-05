@@ -12,33 +12,31 @@ class AssetZakat::AssessmentTest < ActiveSupport::TestCase
     }
   end
 
-  test "historical market observations require exact-date FX and confirmation" do
+  test "dated market observations update automatically and require exact-date FX" do
     valuation(@vehicle, @date - 1, 20_000)
     exchange_rate(@date - 1)
     assert_equal :valuation_required, row(@vehicle, @trade).decision.status
 
     entry = valuation(@vehicle, @date, 20_000)
-    snapshot = assessment(@vehicle.id => @trade)
-    token = snapshot.observation_token(snapshot.rows.find { |row| row.account == @vehicle }.observation)
-    answers = @trade.merge("confirmed_market_value" => token)
-    assert_equal :valuation_required, row(@vehicle, answers).decision.status
+    assert_equal :valuation_required, row(@vehicle, @trade).decision.status
     exchange_rate(@date)
-    assert_equal 500, row(@vehicle, answers).decision.potential
+    assert_equal 500, row(@vehicle, @trade).decision.potential
     entry.update!(amount: 21_000)
-    assert_equal :valuation_required, row(@vehicle, answers).decision.status
+    assert_equal 525, row(@vehicle, @trade).decision.potential
   end
 
-  test "history separates observations, carried values, and missing values" do
+  test "breakdown separates eligible wealth, other owners and carried amounts" do
     valuation(@property, @date, 100_000)
-    assert_includes assessment({}).history_values.fetch(:observed).map(&:account), @property
-    assert_includes assessment({}).history_values.fetch(:missing).map(&:account), @vehicle
+    answers = { @property.id => @trade.merge("ownership_percent" => "50") }
+    assert_equal({ eligible: 50_000, exempt: 0, other_owners: 50_000, unresolved: 0 }, assessment(answers).breakdown)
 
     stale = AssetZakat::Assessment.new(user: @user, date: @date + 641,
-      answers: { @property.id => @trade })
-    carried = stale.history_values.fetch(:carried).find { |row| row.account == @property }
+      answers: answers)
+    carried = stale.rows.find { |row| row.account == @property }
     assert_equal 100_000, carried.recorded_value
-    assert_equal @date, carried.recorded_observation.date
-    assert_nil stale.observation_token(carried.observation)
+    assert_equal @date, carried.observation.date
+    assert_nil carried.market_value
+    assert_operator stale.breakdown.fetch(:unresolved), :>=, carried.recorded_value
     assert_equal :valuation_required, carried.decision.status
     assert_empty stale.contributions
   end
@@ -66,7 +64,7 @@ class AssetZakat::AssessmentTest < ActiveSupport::TestCase
       preview = assessment(@property.id => @trade)
       observation = preview.rows.find { |row| row.account == @property }.observation
       assert_equal source, observation.source
-      assert_nil preview.observation_token(observation)
+      assert_nil preview.rows.find { |row| row.account == @property }.market_value
       assert_empty preview.contributions
     end
     # A building under construction uses the as-is value at the assessment date.
