@@ -1,5 +1,7 @@
 # Investment Zakat preview
 
+For the presentation walkthrough, scope and integration checklist, see the [MVP handover](investment-zakat-mvp-handover.md).
+
 Enable Preview Features under Settings → Preferences, then open Portfolio → Investment Zakat. Choose an assessment date and confirm how much you own and why you acquired the shares. Selecting a bulk option applies it on Save to eligible unanswered positions. Mixed portfolios retain individual answers. The page reports how many positions the bulk choice filled, including when none matched. Answers are saved per date and user.
 
 The breakdown groups known position and balance values into assessed wealth, confirmed non-zakatable wealth, and wealth awaiting assessment. Unknown-price assets without a usable balance cannot be shown as monetary values. The trend uses up to five earlier dates with saved answers plus the date on screen. Each point is recalculated from that date’s holdings, prices, exchange rates, and answers. Dates with incomplete calculations are labeled in the chart’s accompanying list. There is no plotted zero or line across dates with no estimate, and a partial estimate is still provisional.

@@ -96,16 +96,16 @@ class InvestmentZakatsController < ApplicationController
     end
 
     def update_reported_evidence
-      input = params.expect(reported_evidence: %i[key source hawl_due_on company_payment zakatable_assets
+      input = params.expect(reported_evidence: %i[key source hawl_due_on hawl_met company_payment zakatable_assets
         no_zakatable_assets purpose composition_verified principal permissible_returns recoverable wrapper_verified use_stored_cost])
       changed = false
       Current.user.with_locked_preferences do |preferences|
         dates = preferences.fetch("investment_zakat", {})
         answers = dates.fetch(@date.iso8601, {})
-        rows = build_assessment(@date, answers).rows.select { |row| row.evidence_key == input[:key] }
+        assessment = build_assessment(@date, answers)
+        rows = assessment.rows.select { |row| row.evidence_key == input[:key] }
         row = rows.first
-        unless rows.one? && InvestmentZakat::ReportedEvidence.supported?(row.category) &&
-            (!row.holding || row.holding.qty.positive?)
+        unless rows.one? && assessment.accepts_reported_evidence?(row)
           raise InvestmentZakat::ReportedEvidence::Invalid
         end
 

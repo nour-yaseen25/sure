@@ -93,6 +93,15 @@ module InvestmentZakat
       rows.select(&:purpose_position?).uniq(&:position_key)
     end
 
+    def accepts_reported_evidence?(row)
+      return false unless row && ReportedEvidence.supported?(row.category)
+
+      holdings = @holdings.fetch(row.account.id, [])
+      return holdings.empty? && %i[deposit bond].include?(row.category) unless row.holding
+
+      row.holding.qty.positive? && holdings.one? { |holding| holding.security_id == row.holding.security_id }
+    end
+
     def self.earlier_purposes(saved_dates, date)
       earlier = saved_dates.select { |day, answers| day < date.iso8601 && answers.fetch("purposes", {}).present? }
       earlier.max_by(&:first)&.last&.fetch("purposes", {}) || {}

@@ -49,17 +49,17 @@ en:
         not_due: Excluded this date
         needs_confirmation: Awaiting information
         missing_data: Awaiting data
-        unsupported: Calculation unavailable
+        unsupported: Outside MVP scope
       responsibility:
         answer: Your answer needed.
         sync: Sure needs updated records.
-        unavailable: No supported calculation yet.
+        unavailable: Outside the MVP calculation scope.
         evidence: Sure still needs verified evidence.
       intro: See how much of your investments can be assessed for Zakat and what still needs checking.
       next_steps: What to do next
       progress: "Still to answer on this date · Accounts to confirm: %{accounts} · Share purposes to confirm: %{positions}"
       action_answers: Answer the questions below, then save to update your estimate. Use the group choices when the same answer applies.
-      answers_done: You have no new answers to give. You can review or edit saved answers below.
+      answers_done: You have no new answers to give in this section. Check the investment cards for any remaining evidence.
       action_sync:
         one: "Sure needs a dated account record, price, or exchange rate for 1 item. Sync the account and reopen this date. Other investments can still be assessed."
         other: "Sure needs dated account records, prices, or exchange rates for %{count} items. Sync the accounts and reopen this date. Other investments can still be assessed."
@@ -189,8 +189,8 @@ en:
         review: Sure has no formula for this holding as classified. Check its instrument type and dated terms on the custodian statement before requesting a reviewed calculation.
         ownership: Confirm the portion you actually own. Access to a shared account does not establish ownership.
         purpose: Select why you acquired these shares. Use individual answers if your purposes differ.
-        trading: Trading shares use market value at the assessment date. Confirm the Hawl and any payment made on your behalf.
-        nzf_proxy: The optional NZF estimate uses 25% of share value. Hawl and any payment on your behalf still require review.
+        trading: Trading shares use market value at the assessment date. Unconfirmed holding-period or issuer-payment details keep the result provisional.
+        nzf_proxy: The optional NZF estimate uses 25% of share value as the basis before applying the Zakat rate.
         market_value: A suitable dated quote or exchange rate is unavailable.
         account_snapshot: An account balance, position snapshot, or exchange rate is missing for this date.
         snapshot_mismatch: The dated holdings and balance history do not reconcile.
@@ -225,5 +225,6 @@ en:
       recoverable: The statement confirms this principal can be recovered from the provider.
       wrapper_verified: The dated account terms confirm this deposit or bond balance represents my recoverable investment.
       hawl: Date your Zakat holding period ends, if confirmed by your records or a reviewed calculation
+      hawl_met: "If you do not have an exact date: my records confirm the applicable lunar holding period had already ended by this assessment date."
       source: Statement name or reviewed calculation reference
       save: Save evidence

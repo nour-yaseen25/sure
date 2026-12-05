@@ -20,6 +20,8 @@ module InvestmentZakat
       values = { "category" => category, "currency" => currency, "source" => source.presence }
       if params[:hawl_due_on].present?
         values["hawl_due_on"] = Date.iso8601(params[:hawl_due_on]).iso8601
+      elsif params[:hawl_met] == "1"
+        values["hawl_met"] = true
       end
       if EQUITY.include?(category)
         values["company_payment"] = params[:company_payment].presence_in(%w[unpaid fully_paid partial])

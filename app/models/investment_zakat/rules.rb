@@ -21,6 +21,9 @@ module InvestmentZakat
       return Decision.new(:unsupported, :profile, nil, nil, nil) unless @profile == "shafii"
       return Decision.new(:unsupported, category, nil, nil, nil) unless %i[equity equity_fund deposit bond bond_fund].include?(category)
       return Decision.new(:needs_confirmation, :ownership, nil, nil, nil) unless positive_fraction?(ownership)
+      if %i[equity equity_fund].include?(category) && evidence[:company_payment] == :fully_paid && evidence[:company_payment_source].present?
+        return Decision.new(:not_due, :company_paid, 0.to_d, nil, evidence[:company_payment_source])
+      end
       if evidence[:unavailable_evidence_fx]
         return Decision.new(:missing_data, :evidence_fx, nil, nil, evidence[:source])
       end
@@ -31,12 +34,12 @@ module InvestmentZakat
         equity(category, market_value, purpose, evidence)
       end
       return decision unless decision.wealth
-      return decision if %i[company_paid income_only].include?(decision.methodology)
+      return decision if decision.methodology == :income_only
 
       due_on = evidence[:hawl_due_on]
       status = if due_on.is_a?(Date) && due_on > date
         :not_due
-      elsif !due_on.is_a?(Date) && decision.status != :estimated
+      elsif !due_on.is_a?(Date) && evidence[:hawl_met] != true && decision.status != :estimated
         :needs_confirmation
       else
         decision.status
@@ -51,9 +54,6 @@ module InvestmentZakat
         end
         return Decision.new(:needs_confirmation, :purpose, nil, nil, nil) unless %w[trading long_term].include?(purpose)
         payment = evidence[:company_payment]
-        if payment == :fully_paid && evidence[:company_payment_source].present?
-          return Decision.new(:not_due, :company_paid, 0.to_d, nil, evidence[:company_payment_source])
-        end
         if payment == :partial
           return Decision.new(:needs_confirmation, :company_paid, nil, nil, evidence[:company_payment_source])
         end

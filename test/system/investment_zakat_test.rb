@@ -104,6 +104,35 @@ class InvestmentZakatTest < ApplicationSystemTestCase
     end
   end
 
+  test "confirms holding-period completion or full issuer payment without extra inputs" do
+    key = InvestmentZakat::Assessment.position_key(@account.id, securities(:aapl).id)
+    saved = { "ownership" => { @account.id => "1.0" }, "purposes" => { key => "trading" } }
+    @user.update!(preferences: @user.preferences.merge("investment_zakat" => { @date.iso8601 => saved }))
+    sign_in @user
+    visit investment_zakat_path(date: @date)
+
+    within(find("article", text: /AAPL/)) do
+      find("summary", text: /Add or update calculation evidence/i).click
+      select "The issuer confirms it paid in full on my behalf"
+      assert_no_field "Date your Zakat holding period ends, if confirmed by your records or a reviewed calculation"
+      select "The issuer confirms it did not pay on my behalf"
+      check "If you do not have an exact date: my records confirm the applicable lunar holding period had already ended by this assessment date."
+      fill_in "Statement name or reviewed calculation reference", with: "Demo dated review"
+      click_button "Save evidence"
+    end
+    within(find("article", text: /AAPL/)) do
+      assert_text "Calculated"
+      assert_text "$250.00"
+      find("summary", text: /Add or update calculation evidence/i).click
+      select "The issuer confirms it paid in full on my behalf"
+      click_button "Save evidence"
+    end
+    within(find("article", text: /AAPL/)) do
+      assert_text "Excluded this date"
+      assert_text "$0.00"
+    end
+  end
+
   test "shows verified company assets and partial ownership from trusted fixture evidence" do
     key = InvestmentZakat::Assessment.position_key(@account.id, securities(:aapl).id)
     [ [ @date, 1.to_d ], [ @date - 1, 0.4.to_d ] ].each do |date, share|

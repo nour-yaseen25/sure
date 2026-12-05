@@ -40,6 +40,24 @@ class InvestmentZakat::RulesTest < ActiveSupport::TestCase
     assert_equal 0.to_d, paid.potential_zakat
   end
 
+  test "accepts confirmed holding-period completion without inventing an anniversary" do
+    evidence = @unpaid.except(:hawl_due_on).merge(hawl_met: true)
+    result = assess(purpose: "trading", evidence: evidence)
+    assert_equal :calculated, result.status
+    assert_nil result.hawl_due_on
+    assert_equal 250.to_d, result.potential_zakat
+    assert_equal :not_due, assess(purpose: "trading", evidence: evidence.merge(hawl_due_on: @date + 1)).status
+  end
+
+  test "verified issuer settlement does not require an unrelated estimate or price" do
+    result = InvestmentZakat::Rules.new.assess(category: :equity, market_value: nil,
+      date: @date, ownership: 1.to_d,
+      evidence: { company_payment: :fully_paid, company_payment_source: "Dated issuer statement" })
+    assert_equal :company_paid, result.methodology
+    assert_equal :not_due, result.status
+    assert_equal 0.to_d, result.potential_zakat
+  end
+
   test "does not apply Shafii calculations under another profile or accept invalid ownership" do
     %w[hanafi maliki hanbali].each { |profile| assert_equal :unsupported, assess(profile: profile).status }
     [ nil, -1.to_d, 0.to_d, 1.01.to_d ].each { |ownership| assert_equal :ownership, assess(ownership: ownership).methodology }
