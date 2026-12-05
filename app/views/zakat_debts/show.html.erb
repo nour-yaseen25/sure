@@ -28,16 +28,16 @@
             <summary class="cursor-pointer text-sm font-medium text-primary"><%= t("zakat.debts.review_details") %></summary>
             <div class="pt-4 space-y-3">
               <% if row.suggested_principal %><p class="text-sm text-secondary"><%= t("zakat.debts.schedule", amount: debt_money(row.suggested_principal, row.account.currency)) %></p><% end %>
-              <%= styled_form_with model: row.review, scope: :debt, namespace: "debt_#{row.account.id}", url: zakat_debts_path(account_id: row.account.id), method: :patch, data: { turbo: false, controller: "debt-review" }, class: "space-y-4" do |f| %>
+              <%= styled_form_with model: row.review, scope: :debt, namespace: "debt_#{row.account.id}", url: zakat_debts_path(date: @form.assessment_date, account_id: row.account.id), method: :patch, data: { turbo: false, controller: "debt-review" }, class: "space-y-4" do |f| %>
                 <%= hidden_field_tag "debt[context]", row.context, id: "context_#{row.account.id}" %>
                 <%= f.select :choice, %w[review include exclude].map { |x| [t("zakat.debts.choice.#{x}"), x] }, { label: t("zakat.debts.include_question") }, data: { debt_review_target: "choice", action: "change->debt-review#toggle" } %>
                 <div data-debt-review-target="questions" class="space-y-4">
                   <p class="text-xs text-secondary"><%= t("zakat.debts.responsibility_hint") %></p>
-                  <%= f.number_field :responsibility, label: t("zakat.debts.responsibility"), min: 0.01, max: 100, step: "any", id: "responsibility_#{row.account.id}" %>
+                  <%= f.number_field :responsibility, label: t("zakat.debts.responsibility"), min: 0.01, max: 100, step: "any" %>
                   <%= f.select :payments_due, [[t("zakat.debts.unknown"), ""], [t("zakat.debts.yes"), "yes"], [t("zakat.debts.no"), "no"]], { label: t("zakat.debts.payments_due") } %>
                   <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
-                    <%= f.number_field :outstanding_principal, label: t("zakat.debts.outstanding_principal"), min: 0, max: row.balance, step: "any", id: "principal_#{row.account.id}" %>
-                    <%= f.number_field :principal_due, label: t("zakat.debts.principal_due"), value: row.review.principal_due || row.suggested_principal, min: 0, max: row.balance, step: "any", id: "due_#{row.account.id}" %>
+                    <%= f.number_field :outstanding_principal, label: t("zakat.debts.outstanding_principal"), min: 0, max: row.balance, step: "any" %>
+                    <%= f.number_field :principal_due, label: t("zakat.debts.principal_due"), value: row.review.principal_due || row.suggested_principal, min: 0, max: row.balance, step: "any" %>
                   </div>
                   <p class="text-xs text-secondary"><%= t("zakat.debts.amount_hint", currency: row.account.currency) %></p>
                   <%= f.select :repayment_affected, [[t("zakat.debts.unknown"), ""], [t("zakat.debts.yes"), "yes"], [t("zakat.debts.no"), "no"]], { label: t("zakat.debts.repayment_affected") } %>
@@ -56,7 +56,7 @@
   <% end %>
   <%= render DS::Card.new do %>
     <h2 class="text-lg font-medium text-primary"><%= t("zakat.debts.compare") %></h2>
-    <%= styled_form_with scope: :debt_preview, url: zakat_debts_path, method: :patch, data: { turbo: false }, class: "my-4 flex flex-wrap items-center gap-3" do |f| %>
+    <%= styled_form_with scope: :debt_preview, url: zakat_debts_path(date: @form.assessment_date), method: :patch, data: { turbo: false }, class: "my-4 flex flex-wrap items-center gap-3" do |f| %>
       <label class="flex gap-2 text-sm text-primary"><%= f.check_box :enabled, checked: @debts.enabled %><%= t("zakat.debts.enable") %></label><%= f.submit t("zakat.debts.apply") %>
     <% end %>
     <div class="grid grid-cols-1 @lg:grid-cols-2 gap-4">

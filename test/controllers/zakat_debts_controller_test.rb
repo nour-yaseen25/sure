@@ -32,7 +32,7 @@ class ZakatDebtsControllerTest < ActionDispatch::IntegrationTest
     before = [@debt.reload.attributes, Account.count, Balance.count, Entry.count, Transaction.count, @user.reload.preferences["cash_zakat_v1"], Zakat::Pocket.order(:id).map(&:attributes), Zakat::Reservation.order(:id).map(&:attributes)]
     patch zakat_debts_path, params: { account_id: @debt.id, debt: {context: context, choice: "include", responsibility: "50", outstanding_principal: "800", principal_due: "400", payments_due: "yes", repayment_affected: "yes", surplus_assets: "no", unpaid_confirmed: "1", not_deducted_elsewhere: "1"} }
     assert_response :redirect
-    assert_equal "400.0", @user.reload.preferences.dig("zakat_debt_review_v1", "reviews", @debt.id, "principal_due")
+    assert_equal "400.0", @user.reload.preferences.dig("zakat_debt_review_v1", "dated_reviews", Date.current.iso8601, @debt.id, "principal_due")
     assert_equal before, [@debt.reload.attributes, Account.count, Balance.count, Entry.count, Transaction.count, @user.preferences["cash_zakat_v1"], Zakat::Pocket.order(:id).map(&:attributes), Zakat::Reservation.order(:id).map(&:attributes)]
   end
   test "foreign accounts and malformed or stale reviews rejected" do

@@ -19,14 +19,14 @@
     <%= render DS::Alert.new(message: message, variant: :error, live: :alert) %>
   <% end %>
 
-  <%= styled_form_with model: @form, scope: :zakat, url: zakat_path, method: :post, id: "zakat-cash", class: "space-y-4", data: { turbo: false } do |form| %>
+  <%= styled_form_with model: @form, scope: :zakat, url: cash_zakat_path(locale: I18n.locale), method: :post, id: "zakat-cash", class: "space-y-4", data: { turbo: false } do |form| %>
     <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
       <%= form.select :currency, Money::Currency.as_options.map { |c| [c.iso_code + " — " + c.name, c.iso_code] }, { label: t("zakat.currency") } %>
       <%= form.date_field :assessment_date, label: t("zakat.assessment_date"), max: Date.current.iso8601, required: true %>
     </div>
 
     <%= render "overview" %>
-    <%= render "pocket_entry" %>
+
 
     <%= render DS::Card.new do %>
       <%= render DS::Disclosure.new(title: t("zakat.ui.review_accounts"), align: :left, open: @assessment.rows.any? { |row| row.status == :review }, **zakat_disclosure_options("review")) do %>

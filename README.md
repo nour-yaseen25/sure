@@ -29,6 +29,12 @@ involved: [Discord](https://discord.gg/36ZGBsxYEK) • [Website](https://sure.am
 > This repository is a community fork of the now-abandoned Maybe Finance project. <br />
 > Learn more in their [final release](https://github.com/maybe-finance/maybe/releases/tag/v0.6.0) doc.
 
+## Zakat hackathon demo
+
+Sign in with your existing local account or use the demo account and password supplied by the submission host. The built-in sample generator uses `user@example.com` when that fixture is installed. Open **Zakat → Overview** and select **March 6, 2025**. Follow the Cash, Investments, Properties, Vehicles, or Debts cards. Time Machine is on Cash and Pocket is in the Zakat navigation. Investment Zakat requires Preview Features. The original demo's Investment Zakat estimate is **$462.50** when its saved answers and position evidence are present.
+
+See the [Zakat integration guide](docs/zakat-integration.md) for rules, known limits, verification, and submission steps.
+
 ## Backstory
 
 The [Maybe Finance](https://github.com/maybe-finance/maybe) (archived/abandoned repo) team spent most of 2021–2022 building a full-featured personal finance and wealth management app. It even included an “Ask an Advisor” feature that connected users with a real CFP/CFA — all included with your subscription.

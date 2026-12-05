@@ -77,14 +77,8 @@ module AssetZakat
     # A user confirms the association to an asset. The transaction remains
     # the original cash record, even when more than one asset references it.
     def cash_evidence
-      claims = rows.flat_map do |row|
-        { rent: row.answer["rent_entry_id"], sale: row.answer["sale_entry_id"] }.flat_map do |kind, ids|
-          ids.to_s.split(/[\s,]+/).uniq.map { |id| [ id, row, kind ] }
-        end
-      end.group_by(&:first)
-
-      eligible_cash_entries(claims.keys).filter_map do |entry|
-        matches = claims.fetch(entry.id)
+      @cash_evidence ||= eligible_cash_entries(receipt_claims.keys).filter_map do |entry|
+        matches = receipt_claims.fetch(entry.id)
         next unless matches.one?
 
         _, row, kind = matches.first
@@ -93,7 +87,19 @@ module AssetZakat
       end
     end
 
+    def unmatched_receipt_claims?
+      cash_evidence.size != receipt_claims.size
+    end
+
     private
+
+      def receipt_claims
+        @receipt_claims ||= rows.flat_map do |row|
+          { rent: row.answer["rent_entry_id"], sale: row.answer["sale_entry_id"] }.flat_map do |kind, ids|
+            ids.to_s.split(/[\s,]+/).uniq.map { |id| [ id, row, kind ] }
+          end
+        end.group_by(&:first)
+      end
 
       def eligible_cash_entries(ids)
         accounts = @user.family.accounts.accessible_by(@user).historical.where(accountable_type: %w[Depository Investment])

@@ -41,7 +41,14 @@ class ZakatDebtsSystemTest < ApplicationSystemTestCase
       check "This principal has not already been deducted in another Zakat adjustment."
       click_button "Save debt review"
     end
-    assert_text "Potentially deductible"
+    assert_text(/potentially deductible/i)
+    Zakat::DebtAssessment.accounts_for(@user).where.not(id: @debt.id).each do |account|
+      within("#debt-#{account.id}") do
+        find("summary").click
+        find("select[name='debt[choice]']").find("option[value='exclude']").select_option
+        click_button "Save debt review"
+      end
+    end
     check "Enable optional provisional debt preview"
     click_button "Apply preference"
     assert_text "$950.00"
@@ -55,7 +62,7 @@ class ZakatDebtsSystemTest < ApplicationSystemTestCase
     click_button "Reset simulation"
     assert_selector "[data-debt-simulator-target=after]", text: "$1,250.00"
     assert_equal before, [@debt.reload.attributes, @cash.reload.attributes, Balance.count, Entry.count, Transaction.count, @pocket.reload.attributes, @pocket.reservations.map(&:attributes), @user.reload.preferences["cash_zakat_v1"]]
-    visit zakat_path(locale: "en")
+    visit cash_zakat_path(locale: "en")
     assert_text "$1,250.00"
     assert_selector "[data-zakat-time-machine-target=canvas] svg path", minimum: 2
   end

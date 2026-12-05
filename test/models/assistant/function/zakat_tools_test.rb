@@ -15,7 +15,10 @@ class Assistant::Function::ZakatToolsTest < ActiveSupport::TestCase
     assert_equal @user.family.currency, result[:currency]
     expected = AssetZakat::Assessment.new(user: @user, date: Date.current, answers: {})
     assert_equal expected.rows.map { |r| r.decision.status }, result[:assets].map { |r| r[:status] }
-    assert_equal "/zakat", result[:links][:cash]
+    assert_equal "/zakat/cash?date=#{result[:date]}", result[:links][:cash]
+    assert_equal "/zakat?date=#{result[:date]}", result[:links][:overview]
+    assert_includes result[:categories], :cash
+    assert_includes result[:categories], :debts
     assert result[:investments].key?(:outstanding_count)
   end
 
@@ -46,7 +49,7 @@ class Assistant::Function::ZakatToolsTest < ActiveSupport::TestCase
     @user.with_locked_preferences { |p| p["cash_zakat_v1"] = { "history_confirmed" => true } }
     original = account.balance
     result = @answers.call("date" => Date.current.iso8601, "account_id" => account.id,
-      "field" => "ownership_percent", "value" => "50")
+      "field" => "ownership_percent", "value" => "50", "confirmed" => true)
     assert_equal "saved", result[:status]
     saved = @user.reload.preferences.fetch("cash_zakat_v1")
     assert_equal "50", saved.dig("ownership", account.id)
@@ -56,7 +59,7 @@ class Assistant::Function::ZakatToolsTest < ActiveSupport::TestCase
 
   test "invalid shares and inaccessible accounts cannot change answers" do
     account = @user.accessible_accounts.historical.where(accountable_type: "Depository").first!
-    params = { "date" => Date.current.iso8601, "account_id" => account.id, "field" => "ownership_percent" }
+    params = { "date" => Date.current.iso8601, "account_id" => account.id, "field" => "ownership_percent", "confirmed" => true }
     before = @user.reload.preferences.deep_dup
     %w[-1 101 NaN Infinity].each do |value|
       assert_equal "invalid_answer", @answers.call(params.merge("value" => value))[:error]
@@ -68,7 +71,8 @@ class Assistant::Function::ZakatToolsTest < ActiveSupport::TestCase
   test "investment ownership uses a fraction and retains dated purposes" do
     @user.stubs(:preview_features_enabled?).returns(true)
     account = @user.accessible_accounts.historical.where(accountable_type: "Investment").first!
-    params = { "date" => Date.current.iso8601, "account_id" => account.id, "field" => "ownership_percent", "value" => "40" }
+    params = { "date" => Date.current.iso8601, "account_id" => account.id, "field" => "ownership_percent", "value" => "40", "confirmed" => true }
+    assert_equal "confirmation_required", @answers.call(params.merge("confirmed" => false))[:error]
     assert_equal "saved", @answers.call(params)[:status]
     assert_equal "0.4", @user.reload.preferences.dig("investment_zakat", Date.current.iso8601, "ownership", account.id)
     assert_equal "invalid_answer", @answers.call(params.merge("field" => "purpose", "value" => "trading", "position_key" => "unknown"))[:error]
@@ -76,7 +80,8 @@ class Assistant::Function::ZakatToolsTest < ActiveSupport::TestCase
 
   test "asset purpose is saved separately for each date" do
     account = @user.accessible_accounts.historical.where(accountable_type: %w[Property Vehicle]).first!
-    params = { "date" => Date.current.iso8601, "account_id" => account.id, "field" => "purpose", "value" => "personal" }
+    params = { "date" => Date.current.iso8601, "account_id" => account.id, "field" => "purpose", "value" => "personal", "confirmed" => true }
+    assert_equal "confirmation_required", @answers.call(params.merge("confirmed" => false))[:error]
     assert_equal "saved", @answers.call(params)[:status]
     assert_equal "personal", @user.reload.preferences.dig("asset_zakat", Date.current.iso8601, account.id, "purpose")
     assert_nil @user.preferences.dig("asset_zakat", Date.yesterday.iso8601)

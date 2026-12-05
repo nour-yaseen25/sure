@@ -8,8 +8,6 @@
     <%= render "zakats/metric", label: t("zakat.integration.confirmed"), value: zakat_money(@combined.confirmed_wealth), hint: t("zakat.integration.confirmed_hint") %>
     <%= render "zakats/metric", label: t("zakat.integration.estimated"), value: zakat_money(@combined.estimated_wealth), hint: t("zakat.integration.estimated_hint") %>
     <%= render "zakats/metric", label: t("zakat.overview.estimated_zakat"), value: zakat_money(@combined.estimated_zakat), hint: t("zakat.integration.preview_hint") %>
+    <%= render "zakats/metric", label: t("zakat.overview.final_payable"), value: zakat_money(@combined.final_payable), hint: (@combined.final_payable.nil? ? t("zakat.overview.payable_pending") : nil) %>
   </div>
-  <% if @combined.unresolved.any? %>
-    <p class="mt-3 text-sm text-secondary"><%= t("zakat.integration.unresolved", items: @combined.unresolved.map { |item| t("zakat.integration.pending.#{item}") }.to_sentence) %></p>
-  <% end %>
 <% end %>

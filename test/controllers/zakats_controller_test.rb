@@ -18,14 +18,16 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form#zakat-cash", count: 0
     get cash_zakat_path(locale: "en")
     assert_response :success
-    assert_select "h1", text: "Zakat"
-    assert_select "form[action=?]", zakat_path
+    assert_select "h1", text: "Cash Zakat"
+    assert_select "[data-category]", count: 0
+    assert_select "form[action=?]", cash_zakat_path(locale: "en")
     get zakat_path(locale: "ar")
     assert_response :success
     assert_select "[dir=rtl]"
   end
 
   test "overview category cards preserve the selected assessment date and link to details" do
+    @user.with_locked_preferences { |prefs| prefs["preview_features_enabled"] = true }
     date = Date.current - 7.days
     @user.family.accounts.create!(owner: @user, name: "Unassessed crypto", currency: "USD",
       balance: 1_000, accountable: Crypto.new(subtype: "wallet"))
@@ -35,8 +37,23 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[data-category='investments'][href=?]", investment_zakat_path(locale: "en", date: date)
     assert_select "a[data-category='property'][href=?]", asset_zakat_path(locale: "en", date: date, anchor: "asset-zakat-property")
     assert_select "a[data-category='vehicle'][href=?]", asset_zakat_path(locale: "en", date: date, anchor: "asset-zakat-vehicle")
-    assert_includes response.body, I18n.t("zakat.overview.preview_disclaimer")
+    assert_includes response.body, I18n.t("zakat.overview.final_payable")
+    assert_select "a[data-category=debts][href=?]", zakat_debts_path(locale: "en", date: date)
     assert_includes response.body, I18n.t("zakat.integration.pending.crypto")
+  end
+
+  test "historical cash edits preserve answers saved on another date" do
+    account = @user.accessible_accounts.historical.where(accountable_type: "Depository").first!
+    dates = [ Date.current - 7, Date.current ]
+    dates.zip(%w[35 80]).each do |date, share|
+      post cash_zakat_path, params: { zakat: { assessment_date: date.iso8601, currency: "USD",
+        ownership: { account.id => share }, eligibility: { account.id => "include" } } }
+      assert_response :success
+    end
+
+    get cash_zakat_path(date: dates.first.iso8601)
+    assert_response :success
+    assert_select "input[name=?][value='35']", "zakat[ownership][#{account.id}]"
   end
 
   test "overview reports invalid assessment dates instead of rendering incomplete totals" do

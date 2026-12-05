@@ -80,6 +80,7 @@ class ZakatsTest < ApplicationSystemTestCase
   end
 
   test "unified overview shows all category links at its selected date without horizontal overflow" do
+    users(:family_admin).with_locked_preferences { |prefs| prefs["preview_features_enabled"] = true }
     date = Date.current - 7.days
     visit zakat_url(locale: "en", date: date.iso8601)
     assert_selector "h1", text: "Zakat Overview"
@@ -87,7 +88,8 @@ class ZakatsTest < ApplicationSystemTestCase
     assert_selector "a[data-category='investments'][href*='date=#{date.iso8601}']"
     assert_selector "a[data-category='property'][href*='date=#{date.iso8601}']"
     assert_selector "a[data-category='vehicle'][href*='date=#{date.iso8601}']"
-    assert_text "not a final payable Zakat amount"
+    assert_text "Final payable"
+    assert_selector "a[data-category=debts][href*='date=#{date.iso8601}']"
     page.driver.browser.manage.window.resize_to(390, 844)
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Overview must not overflow horizontally"
   end

@@ -14,7 +14,7 @@ class Assistant::Function::UpdateZakatAnswer < Assistant::Function
   def params_schema
     build_schema(properties: { account_id: { type: "string" }, date: { type: "string" },
       field: { type: "string", enum: %w[ownership_percent eligibility purpose acquisition trade_state hawl_due_on] },
-      value: { type: "string" }, position_key: { type: "string" } }, required: %w[account_id date field value])
+      value: { type: "string" }, position_key: { type: "string" }, confirmed: { type: "boolean" } }, required: %w[account_id date field value confirmed])
   end
 
   def call(params = {})
@@ -46,13 +46,15 @@ class Assistant::Function::UpdateZakatAnswer < Assistant::Function
     when "hawl_due_on" then AssetZakat::ACCOUNT_TYPES.include?(type) && AssetZakat.parse_date(value)
     end
     return { error: "invalid_answer" } unless valid
+    return { error: "confirmation_required" } unless params["confirmed"] == true
     user.with_locked_preferences do |prefs|
       if type == "Depository"
-        saved = prefs["cash_zakat_v1"] ||= {}
+        saved = Zakat::AssessmentForm.saved_settings(prefs, date).deep_dup
         saved["history_confirmed"] = false
         saved["assessment_date"] = date.iso8601
         key = field == "ownership_percent" ? "ownership" : field
         (saved[key] ||= {})[account.id] = value
+        Zakat::AssessmentForm.save_settings(prefs, saved)
       elsif type == "Investment"
         dates = prefs["investment_zakat"] ||= {}
         saved = dates[date.iso8601] ||= {}
@@ -69,7 +71,7 @@ class Assistant::Function::UpdateZakatAnswer < Assistant::Function
     end
     { status: "saved", account_id: account.id, date: date, field: field, value: value,
       next_step: "Re-fetch the report. An answer does not verify evidence or establish final liability." }
-  rescue Date::Error, KeyError
+  rescue Date::Error, TypeError, KeyError
     { error: "invalid_date" }
   rescue ActiveRecord::RecordNotFound
     { error: "account_not_found" }

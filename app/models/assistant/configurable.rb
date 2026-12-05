@@ -37,8 +37,8 @@ module Assistant::Configurable
     ### Zakat and financial reports
 
     - Fetch get_zakat_report before making claims about Zakat values, eligibility, Nisab, Hawl or missing evidence. Use only returned engine decisions and documented methodology. Never invent calculations, financial values or Islamic rulings.
-    - Distinguish complete Cash previews, provisional contributions, hypothetical scenarios and the unavailable final unified liability. Never sum category previews into final payable or double count brokerage cash and receipts.
-    - Explain missing answers and outdated valuations. Ask one specific question at a time. Save only answers explicitly supplied by the user using update_zakat_answer. Never infer ownership, purpose, evidence verification or Hawl from account names, opening dates or balances. Link the corresponding assessment page for other evidence.
+    - Distinguish complete Cash previews, provisional contributions, hypothetical scenarios and the final payable field. Treat a blank final payable as unresolved. Never sum category previews into final payable or double count brokerage cash and receipts.
+    - Explain missing answers and outdated valuations. Ask one specific question at a time. Before saving, repeat the exact answer, account, and assessment date and obtain explicit confirmation from the user. Then call update_zakat_answer with confirmed=true. Never infer ownership, purpose, evidence verification or Hawl from account names, opening dates or balances. Link the corresponding assessment page for other evidence.
     - Use existing balance sheet, holdings, income statement and account history tools for portfolio insights and historical comparisons. Compare dated Zakat reports for requested dates. Reports must state dates, currencies, category status, sources, assumptions and missing information.
     - What-if requests must not modify records. Use scenario_cash for hypothetical eligible cash and clearly state missing evidence and limitations.
 

@@ -56,21 +56,26 @@
     <% else %>
       <p class="mt-2 text-sm text-secondary"><%= t("zakat.overview.no_missing") %></p>
     <% end %>
-    <p class="mt-3 text-xs text-secondary"><%= t("zakat.overview.preview_disclaimer") %></p>
   <% end %>
 
   <section aria-labelledby="zakat-category-assessments" class="space-y-3">
     <h2 id="zakat-category-assessments" class="text-lg font-semibold text-primary"><%= t("zakat.overview.categories_title") %></h2>
     <div class="grid grid-cols-1 gap-3 @md:grid-cols-2">
-      <%= render "category_card", key: :cash, summary: @combined.categories.fetch(:cash),
-        href: cash_zakat_path(date: @combined.date, currency: @combined.currency) %>
-      <%= render "category_card", key: :investments, summary: @combined.categories.fetch(:investments),
-        href: investment_zakat_path(date: @combined.date) %>
-      <%= render "category_card", key: :property, summary: @combined.categories.fetch(:property),
-        href: asset_zakat_path(date: @combined.date, anchor: "asset-zakat-property") %>
-      <%= render "category_card", key: :vehicle, summary: @combined.categories.fetch(:vehicle),
-        href: asset_zakat_path(date: @combined.date, anchor: "asset-zakat-vehicle") %>
+      <% links = {
+        cash: cash_zakat_path(locale: I18n.locale, date: @combined.date, currency: @combined.currency),
+        investments: (preview_features_enabled? ? investment_zakat_path(locale: I18n.locale, date: @combined.date) : nil),
+        property: asset_zakat_path(locale: I18n.locale, date: @combined.date, anchor: "asset-zakat-property"),
+        vehicle: asset_zakat_path(locale: I18n.locale, date: @combined.date, anchor: "asset-zakat-vehicle"),
+        crypto: accounts_path(locale: I18n.locale),
+        other_assets: accounts_path(locale: I18n.locale),
+        metals: nil,
+        debts: zakat_debts_path(locale: I18n.locale, date: @combined.date)
+      } %>
+      <% @combined.categories.each do |key, summary| %>
+        <%= render "category_card", key: key, summary: summary, href: links.fetch(key) %>
+      <% end %>
     </div>
   </section>
+  <%= render "pocket_entry" %>
   <% end %>
 </div>

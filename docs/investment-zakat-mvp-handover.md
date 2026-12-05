@@ -1,6 +1,6 @@
 # Investment Zakat MVP handover
 
-The demo answers one question. **How much could my investments contribute to this year's Zakat, based on the records Sure has?** The estimate is partial if an item is unresolved. The shared dashboard will apply the owner's overall eligibility and minimum wealth threshold (Nisab).
+The demo answers one question. **How much could my investments contribute to this year's Zakat, based on the records Sure has?** The estimate is partial if an item is unresolved. The shared dashboard compares the dated contribution base with the minimum wealth threshold (Nisab) and shows unresolved owner eligibility.
 
 ## Scope and rules
 
@@ -17,7 +17,7 @@ Shafi’i is the implemented profile. The contemporary policies have their own s
 
 A dated issuer statement confirming full payment for the same owner, position, and period produces **$0 remaining contribution**. A verified holding period ending after the assessment date also produces **$0 for that date**. Unknown amounts remain blank. [IIFA Resolution 28](https://iifa-aifi.org/en/33247.html) · [Shafi’i trade valuation and Hawl](https://www.islamweb.net/amp/ar/fatwa/7609/)
 
-**Outside scope:** Mixed funds, most restricted retirement and education plans, trusts, insurance, Sukuk, private equity, metals, crypto, shorts, and unclassified instruments need separate rules or evidence. An account name, ticker, quote, or tax cost lot cannot establish contractual entitlement. Brokerage cash and retained dividends go to the separate Cash assessment.
+**Outside scope:** Mixed funds, most restricted retirement and education plans, trusts, insurance, Sukuk, private equity, metals, crypto, shorts, and unclassified instruments need separate rules or evidence. An account name, ticker, quote, or tax cost lot cannot establish contractual entitlement. Overview flags brokerage cash and retained dividends for reconciliation to underlying balances.
 
 ## Calculation workflow
 
@@ -48,12 +48,12 @@ No migration or new table. Answers and evidence are stored in user preferences u
 
 - Build an InvestmentZakat::Assessment with the viewer, date, supported profile, and any authoritative evidence. Use each decision’s status and source to distinguish assessed contributions, estimates, and unresolved positions.
 - Aggregate by beneficial owner, assessment date, and contribution key. Apply shared Nisab and final eligibility there. Preserve the profile boundary and avoid counting both the enclosing account balance and its component positions.
-- Send cash_contributions to Cash with its date, currency, ownership, source, and contribution key. Use income_receipts to identify dividend receipt dates and reconcile them with existing cash, so the same dividend is counted once.
+- Overview flags cash_contributions and income_receipts for review and excludes them as separate additions. See the [integration guide](zakat-integration.md).
 
 ## Demo and limits
 
 - Enable Preview Features in Settings → Preferences, then open Portfolio → Investment Zakat. In the isolated local demo, select [March 6, 2025](http://127.0.0.1:3000/investment_zakat?date=2025-03-06). Expand **Calculation and sources** for the **$62.50** long-term share estimate. The demo bond has a **$50** contribution from **$2,000** of synthetic recoverable principal.
 - Set the demo bond’s confirmed holding-period end date to March 7 and save. The bond shows **$0** on March 6 and explains why. Restore March 6 afterward. Use the isolated demo for edits.
-- Missing statements, rates, or prices and unsupported wrappers can keep a final amount pending. Automated trade-capital and gains tracing, official issuer-payment verification, mixed-fund look-through, and shared Nisab are outside the MVP.
+- Missing statements, rates, or prices and unsupported wrappers can keep a final amount pending. Automated trade-capital and gains tracing, official issuer-payment verification, mixed-fund look-through, and continuous cross-category Hawl are outside the MVP.
 
 [Detailed feature notes](investment-zakat.md)
