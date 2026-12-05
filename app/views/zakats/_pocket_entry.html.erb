@@ -1,0 +1,6 @@
+<%= render DS::Card.new do %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="space-y-1"><h2 class="font-medium text-primary flex items-center gap-2"><%= icon("wallet") %><%= t("zakat.pocket.title") %></h2><p class="text-sm text-secondary"><%= t("zakat.pocket.entry_hint") %></p></div>
+    <%= render DS::Link.new(text: t("zakat.pocket.open"), href: zakat_pocket_path, variant: :outline) %>
+  </div>
+<% end %>

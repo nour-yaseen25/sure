@@ -44,6 +44,8 @@
         <p class="text-xs text-secondary border-t border-primary mt-4 pt-4"><%= t("zakat.ui.calendar_note") %></p>
       <% end %>
 
+      <%= render "time_machine" %>
+
       <%= render DS::Card.new do %>
         <div class="flex items-center justify-between gap-3">
           <h2 class="text-lg font-medium text-primary"><%= t("zakat.ui.nisab_progress") %></h2>

@@ -1,0 +1,33 @@
+<%= turbo_frame_tag "zakat-pocket-summary" do %>
+  <div class="space-y-4" aria-live="polite">
+  <%= render DS::Alert.new(message: t("zakat.pocket.states.#{@projection.status}"), variant: @projection.status == :ready ? :info : :warning) %>
+    <% target = @projection.target %>
+    <% money = ->(amount) { amount.nil? ? "—" : Money.new(amount, @pocket.currency).format } %>
+    <div class="grid grid-cols-1 @md:grid-cols-3 gap-3">
+      <%= render "zakats/metric", label: t("zakat.pocket.reserved"), value: money.call(@pocket.reserved), hint: t("zakat.pocket.virtual") %>
+      <%= render "zakats/metric", label: t("zakat.pocket.projected"), value: money.call(target), hint: t("zakat.pocket.planning") %>
+      <%= render "zakats/metric", label: t("zakat.pocket.remaining"), value: money.call(@pocket.remaining(target)), hint: @pocket.currency %>
+    </div>
+    <%= render DS::Card.new do %>
+      <div class="flex flex-wrap items-center gap-5">
+        <% if target&.positive? %>
+          <%= render DS::ProgressRing.new(percent: @pocket.progress(target), size: 100, tone: :success, label: t("zakat.pocket.progress")) %>
+        <% else %>
+          <%= render DS::FilledIcon.new(icon: "wallet") %>
+        <% end %>
+        <div class="space-y-2"><% if target&.positive? %><p class="text-sm text-secondary"><%= t("zakat.pocket.saved", percent: number_to_percentage(@pocket.progress(target), precision: 1, strip_insignificant_zeros: true)) %></p><% end %><p class="text-sm text-secondary"><%= t("zakat.pocket.suggested", frequency: t("zakat.pocket.#{@pocket.frequency}")) %></p><p class="text-xl font-semibold text-primary"><%= money.call(@pocket.suggested(target)) %></p>
+          <p class="text-sm text-secondary"><%= l(@pocket.target_date) %> · <%= t("zakat.pocket.#{@pocket.date_source}_date") %></p>
+          <p class="text-xs text-secondary"><%= t("zakat.pocket.capacity_note") %></p>
+        </div>
+      </div>
+      <p class="text-xs text-secondary mt-3"><%= @assessment.estimate ? t("zakat.pocket.actual", amount: money.call(@assessment.estimate)) : t("zakat.pocket.actual_unavailable") %></p>
+      <% if @pocket.date_source == "hawl" && (!@hawl.status.in?([:in_progress, :completed]) || @hawl.completion_date != @pocket.target_date) %><p class="text-sm text-warning mt-3"><%= t("zakat.pocket.date_review") %></p><% end %>
+      <% if @pocket.target_date <= Date.current %><p class="text-sm text-warning mt-3"><%= t("zakat.pocket.overdue") %></p><% end %>
+      <% if target && @pocket.reserved > target %><p class="text-sm text-secondary mt-3"><%= t("zakat.pocket.overfunded") %></p><% end %>
+      <% if @pocket.previous_target && target && @pocket.previous_target != target %>
+        <p class="text-sm text-secondary mt-4"><%= t("zakat.pocket.adapted", amount: money.call((target - @pocket.previous_target).abs)) %></p>
+      <% end %>
+      <% if @pocket.status == "paused" %><p class="text-sm text-warning mt-3"><%= t("zakat.pocket.paused_notice") %></p><% end %>
+    <% end %>
+  </div>
+<% end %>

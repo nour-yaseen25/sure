@@ -3,6 +3,7 @@
      data-controller="zakat-market-refresh"
      data-zakat-market-refresh-url-value="<%= zakat_path(locale: I18n.locale) %>"
      data-zakat-market-refresh-enabled-value="<%= @form.errors.empty? %>">
+  <%= render "navigation" %>
   <header class="flex items-start justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
@@ -25,6 +26,7 @@
     </div>
 
     <%= render "overview" %>
+    <%= render "pocket_entry" %>
 
     <%= render DS::Card.new do %>
       <%= render DS::Disclosure.new(title: t("zakat.ui.review_accounts"), align: :left, open: @assessment.rows.any? { |row| row.status == :review }, **zakat_disclosure_options("review")) do %>

@@ -1,0 +1,34 @@
+<%= render DS::Card.new do %>
+  <h2 class="text-lg font-medium text-primary"><%= t("zakat.time.title") %></h2>
+  <p class="text-sm text-secondary mt-1"><%= t("zakat.time.subtitle") %></p>
+  <p class="text-sm text-secondary my-3"><%= t("zakat.hawl_statuses.#{@hawl.status}") %> · <%= t("zakat.time.preview") %></p>
+  <% if @evidence&.days&.any? %>
+    <div data-controller="zakat-time-machine"
+         data-zakat-time-machine-days-value="<%= @evidence.days.to_json %>"
+         data-zakat-time-machine-events-value="<%= @evidence.events.to_json %>"
+         data-zakat-time-machine-currency-value="<%= @form.currency %>"
+         data-zakat-time-machine-locale-value="<%= I18n.locale %>"
+         data-zakat-time-machine-labels-value="<%= t("zakat.time.labels").to_json %>" class="min-w-0 space-y-3">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="<%= t("zakat.time.range") %>">
+        <% [[30,"thirty"],[90,"ninety"],[0,"full"]].each do |days,key| %>
+          <button type="button" class="text-sm text-primary rounded-lg border border-primary px-3 py-2 focus-ring aria-pressed:bg-surface-inset aria-pressed:font-medium" data-action="zakat-time-machine#range" data-days="<%= days %>" aria-pressed="<%= days.zero? %>"><%= t("zakat.time.#{key}") %></button>
+        <% end %>
+      </div>
+      <p class="text-xs text-secondary"><%= @form.currency %> · islamic-civil</p>
+      <div class="flex flex-wrap gap-4 text-xs text-secondary"><span class="flex items-center gap-2"><span class="inline-block w-4 h-1 bg-success"></span><%= t("zakat.time.labels.wealth") %></span><span class="flex items-center gap-2"><span class="inline-block w-4 h-1 bg-warning"></span><%= t("zakat.time.labels.nisab") %></span></div>
+      <div data-zakat-time-machine-target="canvas" class="w-full min-w-0" role="img" aria-label="<%= t("zakat.time.chart_label") %>"></div>
+      <label class="block text-xs text-secondary"><%= t("zakat.time.explore") %><input type="range" autocomplete="off" min="0" max="<%= @evidence.days.length - 1 %>" value="<%= @evidence.days.length - 1 %>" class="w-full mt-2" data-zakat-time-machine-target="cursor" data-action="input->zakat-time-machine#select"></label>
+      <output data-zakat-time-machine-target="detail" class="block rounded-lg bg-surface-inset p-3 text-sm text-primary whitespace-pre-line" aria-live="polite"></output>
+      <p class="text-xs text-secondary"><%= t("zakat.time.gaps") %></p>
+    </div>
+    <%= render DS::Disclosure.new(title: t("zakat.time.timeline"), align: :left, open: true) do %>
+      <ol class="space-y-3 pt-3">
+        <% @evidence.events.first(20).each do |event| %>
+          <li class="text-sm text-secondary"><time class="font-medium text-primary" datetime="<%= event[:date].iso8601 %>"><%= l(event[:date]) %></time> · <%= t("zakat.time.events.#{event[:kind]}", count: event[:count] || 0) %></li>
+        <% end %>
+      </ol>
+    <% end %>
+  <% else %>
+    <p class="text-sm text-secondary py-4"><%= t("zakat.time.empty") %></p>
+  <% end %>
+<% end %>

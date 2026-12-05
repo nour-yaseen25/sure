@@ -1,0 +1,68 @@
+<% content_for :page_title, t("zakat.pocket.title") %>
+<div class="@container space-y-5 pb-8" dir="<%= I18n.locale.to_s.start_with?("ar") ? "rtl" : "ltr" %>" data-controller="zakat-market-refresh" data-zakat-market-refresh-url-value="<%= zakat_pocket_path %>" data-zakat-market-refresh-enabled-value="<%= @pocket.persisted? %>">
+  <%= render "zakats/navigation" %>
+  <header class="space-y-2"><h1 class="text-2xl font-semibold text-primary flex items-center gap-2"><%= icon("wallet") %><%= t("zakat.pocket.title") %></h1><p class="text-sm text-secondary"><%= t("zakat.pocket.disclaimer") %></p></header>
+  <% @form.errors.full_messages.each do |message| %><%= render DS::Alert.new(message: message, variant: :warning) %><% end %>
+  <% unless @pocket.persisted? %>
+  <%= render DS::Alert.new(message: t("zakat.pocket.states.#{@projection.status}"), variant: @projection.status == :ready ? :info : :warning) %>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-xl font-medium text-primary"><%= t("zakat.pocket.empty_title") %></h2>
+      <p class="text-sm text-secondary mt-2 mb-5"><%= t("zakat.pocket.empty_description") %></p>
+      <%= styled_form_with model: @pocket, scope: :pocket, url: zakat_pocket_path, data: { turbo: false }, class: "space-y-4" do |f| %>
+        <p class="text-sm text-secondary"><%= @pocket.currency %> · <%= t(@reliable_date ? "zakat.pocket.hawl_date" : "zakat.pocket.personal_date") %></p>
+        <%= f.select :frequency, %w[weekly monthly].map { |v| [t("zakat.pocket.#{v}"),v] }, { label: t("zakat.pocket.frequency") } %>
+        <%= f.date_field :target_date, label: t("zakat.pocket.target_date"), min: Date.current.iso8601, required: true %>
+        <%= f.submit t("zakat.pocket.create") %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <% money = ->(amount) { amount.nil? ? "—" : Money.new(amount, @pocket.currency).format } %>
+    <%= render "summary" %>
+    <%= render "simulation" %>
+    <%= render DS::Card.new do %>
+      <h2 class="font-medium text-primary mb-4"><%= t("zakat.pocket.reserve") %></h2>
+      <%= styled_form_with scope: :reservation, url: zakat_pocket_reservations_path, data: { turbo: false }, class: "space-y-4" do |f| %>
+        <%= f.hidden_field :request_key, value: SecureRandom.uuid %>
+        <%= f.number_field :amount, label: t("zakat.pocket.amount", currency: @pocket.currency), min: "0.0001", step: "any", required: true %>
+        <%= f.date_field :reserved_on, label: t("zakat.pocket.reserved_on"), value: Date.current.iso8601, max: Date.current.iso8601, required: true %>
+        <%= f.text_field :note, label: t("zakat.pocket.note"), maxlength: 500 %>
+        <%= render DS::Button.new(text: t("zakat.pocket.reserve"), type: "submit", full_width: true, disabled: @pocket.status == "paused", data: { turbo_submits_with: t("zakat.pocket.reserve") }) %>
+      <% end %>
+    <% end %>
+    <%= render DS::Card.new do %>
+      <%= render DS::Disclosure.new(title: t("zakat.pocket.history"), align: :left, open: true) do %>
+        <% if @reservations.empty? %><p class="text-sm text-secondary py-4"><%= t("zakat.pocket.no_reservations") %></p><% end %>
+        <% @reservations.each do |reservation| %>
+          <div class="border-t border-primary py-4 space-y-2">
+            <p class="text-sm font-medium text-primary"><%= money.call(reservation.amount) %> · <%= l(reservation.reserved_on) %></p>
+            <% if reservation.note.present? %><p class="text-sm text-secondary break-words"><%= reservation.note %></p><% end %>
+            <%= render DS::Disclosure.new(title: t("zakat.pocket.edit"), align: :left) do %>
+              <%= styled_form_with scope: :reservation, url: zakat_pocket_reservation_path(reservation), method: :patch, data: { turbo: false }, class: "space-y-3 pt-3" do |f| %>
+                <%= f.hidden_field :lock_version, value: reservation.lock_version %>
+                <%= f.number_field :amount, value: reservation.amount, label: t("zakat.pocket.amount", currency: @pocket.currency), min: "0.0001", step: "any", required: true %>
+                <%= f.date_field :reserved_on, value: reservation.reserved_on, label: t("zakat.pocket.reserved_on"), max: Date.current.iso8601, required: true %>
+                <%= f.text_field :note, value: reservation.note, label: t("zakat.pocket.note"), maxlength: 500 %>
+                <%= f.submit t("zakat.pocket.save") %>
+              <% end %>
+            <% end %>
+            <%= render DS::Button.new(text: t("zakat.pocket.remove"), href: zakat_pocket_reservation_path(reservation, lock_version: reservation.lock_version), method: :delete, variant: :ghost, confirm: t("zakat.pocket.remove_confirm")) %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+    <%= render DS::Card.new do %>
+      <%= render DS::Disclosure.new(title: t("zakat.pocket.settings"), align: :left) do %>
+        <%= styled_form_with model: @pocket, scope: :pocket, url: zakat_pocket_path, method: :patch, data: { turbo: false }, class: "space-y-4 pt-4" do |f| %>
+          <%= f.hidden_field :lock_version %>
+          <p class="text-sm text-secondary"><%= @pocket.currency %> · <%= t("zakat.pocket.currency_fixed") %></p>
+          <%= f.select :frequency, %w[weekly monthly].map { |v| [t("zakat.pocket.#{v}"),v] }, { label: t("zakat.pocket.frequency") } %>
+          <%= f.date_field :target_date, label: t("zakat.pocket.target_date"), required: true %>
+          <%= f.select :status, %w[active paused].map { |v| [t("zakat.pocket.#{v}"),v] }, { label: t("zakat.pocket.status") } %>
+          <%= f.submit t("zakat.pocket.save") %>
+        <% end %>
+        <div class="mt-5"><%= render DS::Button.new(text: t("zakat.pocket.delete"), href: zakat_pocket_path, method: :delete, variant: :outline_destructive, confirm: t("zakat.pocket.delete_confirm")) %></div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

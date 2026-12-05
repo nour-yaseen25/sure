@@ -4,7 +4,8 @@ class Zakat::HistoricalMarketData
   MAX_ENQUEUES = 2
   attr_reader :pending, :errors
 
-  def initialize
+  def initialize(refresh: true)
+    @refresh = refresh
     @pending = false
     @errors = []
     @enqueued = 0
@@ -50,7 +51,7 @@ class Zakat::HistoricalMarketData
         queue_block(key, kind, currency, first, last)
       end
     end
-    if through == Date.current && !values.key?(through)
+    if @refresh && through == Date.current && !values.key?(through)
       result = kind == "gold" ? Zakat::MarketData.new.gold(date: through, currency: "USD") : Zakat::MarketData.new.fx(from: currency, to: "USD", date: through)
       if result&.status == :ready
         row = result.data
@@ -139,6 +140,7 @@ class Zakat::HistoricalMarketData
         errors << :missing_key
         return
       end
+      return unless @refresh
       @pending = true
       return if @enqueued >= MAX_ENQUEUES
       if Zakat::MarketData.store.write("#{key}/pending", true, expires_in: 5.minutes, unless_exist: true)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3172,6 +3172,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["status"], name: "index_wise_items_on_status"
   end
 
+  create_table "zakat_pockets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "currency", null: false
+    t.string "frequency", default: "monthly", null: false
+    t.date "target_date", null: false
+    t.string "date_source", default: "personal", null: false
+    t.string "status", default: "active", null: false
+    t.decimal "last_target", precision: 19, scale: 4
+    t.decimal "previous_target", precision: 19, scale: 4
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_zakat_pockets_on_user_id", unique: true
+    t.check_constraint "(frequency::text = ANY (ARRAY['weekly'::character varying, 'monthly'::character varying]::text[])) AND (status::text = ANY (ARRAY['active'::character varying, 'paused'::character varying]::text[])) AND (date_source::text = ANY (ARRAY['personal'::character varying, 'hawl'::character varying]::text[]))", name: "zakat_pocket_choices"
+  end
+
+  create_table "zakat_reservations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "pocket_id", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.string "currency", null: false
+    t.date "reserved_on", null: false
+    t.string "note", limit: 500
+    t.uuid "request_key", null: false
+    t.datetime "removed_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["pocket_id", "request_key"], name: "index_zakat_reservations_on_pocket_id_and_request_key", unique: true
+    t.index ["pocket_id"], name: "index_zakat_reservations_on_pocket_id"
+    t.check_constraint "amount > 0::numeric", name: "zakat_reservation_positive"
+  end
+
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
   add_foreign_key "account_shares", "accounts"
   add_foreign_key "account_shares", "users"
@@ -3385,4 +3417,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
+  add_foreign_key "zakat_pockets", "users"
+  add_foreign_key "zakat_reservations", "zakat_pockets", column: "pocket_id"
 end
