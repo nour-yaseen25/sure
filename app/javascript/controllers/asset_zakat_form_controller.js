@@ -11,6 +11,7 @@ export default class extends Controller {
     "tradeStateFields",
     "hawlFields",
     "valuationFields",
+    "rentFields",
   ];
 
   static values = { date: String };
@@ -25,11 +26,13 @@ export default class extends Controller {
     const held = exchange && this.tradeStateTarget.value === "held";
     const dueOn = this.hawlTarget.value;
 
-    this.toggle(this.ownershipFieldsTarget, this.purposeTarget.value !== "");
+    const rental = this.purposeTarget.value === "rental";
+    this.toggle(this.ownershipFieldsTarget, rental || held);
     this.toggle(this.acquisitionFieldsTarget, resale);
     this.toggle(this.tradeStateFieldsTarget, exchange);
     this.toggle(this.hawlFieldsTarget, held);
     this.toggle(this.valuationFieldsTarget, held && dueOn !== "" && dueOn <= this.dateValue);
+    this.toggle(this.rentFieldsTarget, rental || this.rentFieldsTarget.dataset.hasReceipts === "true");
   }
 
   toggle(fieldset, visible) {

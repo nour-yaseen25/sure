@@ -19,7 +19,7 @@ class AssetZakatsController < ApplicationController
     Current.user.with_locked_preferences do |preferences|
       dates = preferences["asset_zakat"] ||= {}
       answers = dates.fetch(@date.iso8601, {}).deep_dup
-      if params[:bulk_purpose].present? || params[:bulk_full] == "1"
+      if params[:bulk] == "1" || params[:bulk_purpose].present? || params[:bulk_full] == "1"
         apply_bulk(accounts, answers)
       else
         account = accounts.find(params[:account_id])
@@ -49,7 +49,7 @@ class AssetZakatsController < ApplicationController
 
     def apply_bulk(accounts, answers)
       purpose = params[:bulk_purpose].presence
-      raise ArgumentError if purpose && !AssetZakat::PURPOSES.include?(purpose)
+      raise ArgumentError if (purpose && !AssetZakat::PURPOSES.include?(purpose)) || (!purpose && params[:bulk_full] != "1")
 
       accounts.pluck(:id).each do |id|
         answer = answers[id] ||= {}

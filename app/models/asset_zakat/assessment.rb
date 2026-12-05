@@ -1,7 +1,7 @@
 module AssetZakat
   class Assessment
     Observation = Data.define(:amount, :currency, :date, :updated_at, :source, :label)
-    Row = Data.define(:account, :answer, :observation, :recorded_value, :fx, :opening, :decision)
+    Row = Data.define(:account, :answer, :observation, :recorded_value, :fx, :opening, :decision, :recorded_observation)
     Contribution = Data.define(:owner_id, :account_id, :date, :currency, :wealth, :potential) do
       def contribution_key
         [ owner_id, date, :trade_asset, account_id ]
@@ -31,6 +31,21 @@ module AssetZakat
         decision = row.decision
         if decision.status == :provisional
           Contribution.new(@user.id, row.account.id, date, currency, decision.wealth, decision.potential)
+        end
+      end
+    end
+
+    def history_values
+      rows.group_by do |row|
+        observation = row.recorded_observation
+        if row.recorded_value.nil?
+          :missing
+        elsif observation.date.nil? || observation.source == :purchase_anchor
+          :reference
+        elsif observation.date < date
+          :carried
+        else
+          :observed
         end
       end
     end
@@ -79,7 +94,7 @@ module AssetZakat
         market = observation.amount * rate if rate && observation_token(observation) &&
           (observation.source == :appraisal || answer["confirmed_market_value"] == observation_token(observation))
         Row.new(account, answer, observation, recorded, @fx[observation&.currency], opening,
-          AssetZakat.decide(answer, date: date, market_value: market, profile: profile))
+          AssetZakat.decide(answer, date: date, market_value: market, profile: profile), recorded_observation)
       end
 
       def appraisal_for(account, answer)

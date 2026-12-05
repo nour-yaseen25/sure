@@ -5,8 +5,18 @@
 <article class="space-y-3 rounded-xl border border-primary bg-container p-4">
   <div class="flex flex-wrap justify-between gap-2">
     <h3 class="privacy-sensitive font-semibold"><%= link_to account.name, account_path(account) %></h3>
-    <span class="text-sm text-secondary"><%= t("asset_zakats.status.#{row.decision.status}") %></span>
+    <span class="text-sm text-secondary"><%= t(answer.present? ? "asset_zakats.saved_for_date" : "asset_zakats.unanswered") %></span>
   </div>
+  <% if answer["purpose"].present? %>
+    <p class="text-sm text-secondary">
+      <%= t("asset_zakats.purposes.#{answer["purpose"]}") %>
+      <% if answer["ownership_percent"].present? %> · <%= t("asset_zakats.saved_share", percent: answer["ownership_percent"]) %><% end %>
+    </p>
+  <% end %>
+  <p class="text-sm"><%= t("asset_zakats.status.#{row.decision.status}") %></p>
+  <% if observation&.date && observation.date < assessment.date %>
+    <p class="text-sm text-secondary"><%= t("asset_zakats.stale", count: (assessment.date - observation.date).to_i) %></p>
+  <% end %>
   <% if row.decision.status == :provisional %>
     <p class="privacy-sensitive text-sm"><%= t("asset_zakats.contribution", wealth: format_money(Money.new(row.decision.wealth, assessment.currency)), potential: format_money(Money.new(row.decision.potential, assessment.currency))) %></p>
   <% elsif row.decision.wealth == 0 %>
@@ -52,7 +62,8 @@
       <%= hidden_field_tag :account_id, account.id, id: nil %>
       <%= form.select :purpose, AssetZakat::PURPOSES.map { |purpose| [t("asset_zakats.purposes.#{purpose}"), purpose] },
         { include_blank: true, selected: answer["purpose"], label: t("asset_zakats.purpose") }, { data: { asset_zakat_form_target: "purpose" } } %>
-      <%= tag.fieldset hidden: answer["purpose"].blank?, disabled: answer["purpose"].blank?, data: { asset_zakat_form_target: "ownershipFields" } do %>
+      <% ownership_needed = answer["purpose"] == "rental" || (answer["purpose"] == "resale" && answer["acquisition"] == "exchange" && answer["trade_state"] == "held") %>
+      <%= tag.fieldset hidden: !ownership_needed, disabled: !ownership_needed, data: { asset_zakat_form_target: "ownershipFields" } do %>
         <%= form.number_field :ownership_percent, label: t("asset_zakats.ownership"), value: answer["ownership_percent"], min: 0, max: 100, step: "any" %>
       <% end %>
       <% resale = answer["purpose"] == "resale" %>
@@ -84,7 +95,9 @@
       <% end %>
       <details>
         <summary class="cursor-pointer text-sm"><%= t("asset_zakats.receipt_evidence") %></summary>
-        <%= form.text_area :rent_entry_id, value: answer["rent_entry_id"], label: t("asset_zakats.rent_entry") %>
+        <%= tag.fieldset hidden: answer["purpose"] != "rental" && answer["rent_entry_id"].blank?, data: { asset_zakat_form_target: "rentFields", has_receipts: answer["rent_entry_id"].present? } do %>
+          <%= form.text_area :rent_entry_id, value: answer["rent_entry_id"], label: t("asset_zakats.rent_entry") %>
+        <% end %>
         <%= form.text_area :sale_entry_id, value: answer["sale_entry_id"], label: t("asset_zakats.sale_entry") %>
       </details>
       <%= render DS::Button.new(text: t("asset_zakats.save"), type: :submit) %>

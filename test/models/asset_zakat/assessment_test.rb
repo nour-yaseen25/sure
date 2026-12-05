@@ -28,6 +28,21 @@ class AssetZakat::AssessmentTest < ActiveSupport::TestCase
     assert_equal :valuation_required, row(@vehicle, answers).decision.status
   end
 
+  test "history separates observations, carried values, and missing values" do
+    valuation(@property, @date, 100_000)
+    assert_includes assessment({}).history_values.fetch(:observed).map(&:account), @property
+    assert_includes assessment({}).history_values.fetch(:missing).map(&:account), @vehicle
+
+    stale = AssetZakat::Assessment.new(user: @user, date: @date + 641,
+      answers: { @property.id => @trade })
+    carried = stale.history_values.fetch(:carried).find { |row| row.account == @property }
+    assert_equal 100_000, carried.recorded_value
+    assert_equal @date, carried.recorded_observation.date
+    assert_nil stale.observation_token(carried.observation)
+    assert_equal :valuation_required, carried.decision.status
+    assert_empty stale.contributions
+  end
+
   test "agricultural land uses trade rules only when trade acquisition is confirmed and loans are excluded" do
     create_asset(Loan.new(subtype: "mortgage"), "USD", 90_000)
     assert_equal :business, row(@property, { "purpose" => "business" }).decision.status

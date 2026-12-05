@@ -14,19 +14,13 @@ class AssetZakatSystemTest < ApplicationSystemTestCase
       sign_in @user
       page.current_window.resize_to(width, 1000)
       visit asset_zakat_path(date: @date - 1)
-      find("summary", text: "Fill unanswered fields across both sections").click
-      select "Personal use", from: "Original acquisition purpose"
-      check "Confirm full ownership for assets with no ownership answer"
-      click_button "Save answers"
+      save_bulk
       assert_text "Answers saved for this date"
       assert_text "No recorded value"
 
       visit asset_zakat_path(date: @date)
       assert_selector "html[data-theme='#{theme}']", visible: :all
-      find("summary", text: "Fill unanswered fields across both sections").click
-      select "Personal use", from: "Original acquisition purpose"
-      check "Confirm full ownership for assets with no ownership answer"
-      click_button "Save answers"
+      save_bulk
       within(asset_card(@home)) do
         assert_text "Asset contribution $0.00"
         assert_no_text "Confirmed lunar year completion date"
@@ -71,6 +65,12 @@ class AssetZakatSystemTest < ApplicationSystemTestCase
 
     def asset_card(account)
       find("article", text: account.name)
+    end
+
+    def save_bulk
+      select "Personal use", from: "bulk_purpose"
+      check "bulk_full"
+      click_button "Save bulk answers"
     end
 
     def edit_vehicle

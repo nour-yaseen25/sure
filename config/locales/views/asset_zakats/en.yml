@@ -9,8 +9,29 @@ en:
     invalid: Check the dates, ownership percentage, appraisal, and transaction IDs.
     history: Recorded value by assessment date
     breakdown: Assessment breakdown
-    bulk: Fill unanswered fields across both sections
-    bulk_full: Confirm full ownership for assets with no ownership answer
+    bulk_heading: Answer for several assets
+    bulk_hint: Bulk answers fill blanks on this date. Open an asset below to set an exception.
+    bulk_purpose:
+      one: "Default purpose (1 unanswered)"
+      other: "Default purpose (%{count} unanswered)"
+    bulk_full:
+      one: Confirm full ownership for 1 unanswered asset
+      other: "Confirm full ownership for %{count} unanswered assets"
+    save_bulk: Save bulk answers
+    saved_for_date: Answers saved for this date
+    unanswered: Unanswered
+    saved_share: "%{percent}% owned"
+    history_hint: Each bar shows amounts with the same source. Missing values have no bar.
+    history_kind:
+      observed: Dated observations
+      carried: Carried-forward observations
+      reference: Opening or undated values
+    history_missing:
+      one: No recorded value for 1 asset
+      other: "No recorded value for %{count} assets"
+    stale:
+      one: The latest observation is 1 day old. A valuation for this assessment date is needed for trade.
+      other: "The latest observation is %{count} days old. A valuation for this assessment date is needed for trade."
     purpose: Original acquisition purpose
     ownership: "Your ownership share (%)"
     acquisition: How did you acquire it?
@@ -82,7 +103,7 @@ en:
       hawl_incomplete: The applicable lunar year was incomplete on this date.
       ownership_required: Confirm your beneficial ownership percentage.
       valuation_required: Confirm a dated market value or enter a dated appraisal. Foreign values also require an exact-date exchange rate.
-      provisional: Awaiting combined Nisab check.
+      provisional: Held for resale through a qualifying exchange, with Hawl completed. Awaiting combined Nisab check.
     observations:
       purchase_anchor: Recorded opening value
       provider_estimate: Provider estimate
