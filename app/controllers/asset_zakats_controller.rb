@@ -4,7 +4,7 @@ class AssetZakatsController < ApplicationController
   def show
     dates = saved_dates
     @saved = dates.fetch(@date.iso8601, {})
-    @assessment = AssetZakat::Assessment.new(user: Current.user, date: @date, answers: applicable_answers(dates))
+    @assessment = AssetZakat::Assessment.new(user: Current.user, date: @date, answers: AssetZakat::Assessment.applicable_answers(dates, @date))
   end
 
   def update
@@ -12,7 +12,7 @@ class AssetZakatsController < ApplicationController
     Current.user.with_locked_preferences do |preferences|
       dates = preferences["asset_zakat"] ||= {}
       answers = dates.fetch(@date.iso8601, {}).deep_dup
-      effective = applicable_answers(dates)
+      effective = AssetZakat::Assessment.applicable_answers(dates, @date)
       if params[:bulk] == "1" || params[:bulk_purpose].present? || params[:bulk_full] == "1"
         apply_bulk(accounts, answers, effective)
       else
@@ -35,20 +35,6 @@ class AssetZakatsController < ApplicationController
 
     def saved_dates
       Current.user.preferences&.fetch("asset_zakat", {}) || {}
-    end
-
-    def applicable_answers(dates)
-      earlier = dates.keys.filter_map { |key| AssetZakat.parse_date(key) }.select { |date| date < @date }.sort
-      carried = earlier.each_with_object({}) do |date, answers|
-        dates.fetch(date.iso8601).each do |id, answer|
-          stable = answer.slice("purpose", "ownership_percent", "acquisition")
-          if stable["purpose"] == "resale" && stable["acquisition"] == "exchange" && !%w[changed sold].include?(answer["trade_state"])
-            stable.merge!(answer.slice("hawl_started_on", "hawl_due_on"))
-          end
-          answers[id] = stable
-        end
-      end
-      carried.merge(dates.fetch(@date.iso8601, {}))
     end
 
     def apply_bulk(accounts, answers, effective)

@@ -4,6 +4,9 @@ class ZakatsController < ApplicationController
 
   def show
     settings = Current.user.preferences&.fetch("cash_zakat_v1", {}) || {}
+    if params[:date].is_a?(String) && params[:date] != settings["assessment_date"]
+      settings = settings.merge("assessment_date" => params[:date], "history_confirmed" => false)
+    end
     @form = automatic_form(settings.compact)
     # A previous custom start date cannot confirm the newly automatic period.
     @form.history_confirmed = false if settings["history_start_date"].present?
@@ -51,9 +54,12 @@ class ZakatsController < ApplicationController
 
     def prepare_assessment(track_hawl: true)
       @market_data = Zakat::MarketData.new
-      quote = nil
+      @synthetic_market = Zakat::SyntheticDemoMarket.for(Current.user, @form)
+      quote = @synthetic_market&.quote(@form.assessment_date)
       if @form.errors.empty? && @form.valid?
-        if @form.gold_mode == "manual"
+        if quote
+          @gold_result = nil
+        elsif @form.gold_mode == "manual"
           quote = Zakat::GoldQuote.manual(@form)
         else
           @gold_result = @market_data.gold(date: @form.assessment_date, currency: @form.currency)
@@ -73,12 +79,16 @@ class ZakatsController < ApplicationController
       @assessment = Zakat::CashAssessment.new(user: Current.user, form: @form, gold_quote: quote, market_data: @market_data)
       @assessment.calculate if @form.errors.empty? && @form.valid?
       @hawl = if @form.errors.empty? && track_hawl
-        @evidence = Zakat::HawlEvidence.new(user: Current.user, form: @form, assessment: @assessment, market: historical_market)
+        @evidence = Zakat::HawlEvidence.new(user: Current.user, form: @form, assessment: @assessment, market: @synthetic_market || historical_market)
         @evidence.call
       else
         Zakat::HawlTracker::Result.new(status: :review, reason: :accounts, interruptions: [], missing: 0)
       end
       @assessment.apply_hawl(@hawl)
+      if controller_name == "zakats" && @form.errors.empty?
+        @combined = Zakat::CombinedAssessment.new(user: Current.user, cash: @assessment, hawl: @hawl,
+          preview_enabled: preview_features_enabled?)
+      end
       @accounts = Current.user.accessible_accounts.historical.where(accountable_type: "Depository").order(:name)
       @breadcrumbs = [ [ t("zakat.title"), nil ] ]
     end

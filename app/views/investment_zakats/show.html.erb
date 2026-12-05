@@ -2,6 +2,7 @@
   <meta name="turbo-cache-control" content="no-cache">
 <% end %>
 <div class="@container min-w-0 space-y-6 pb-6">
+  <%= render "zakats/navigation" %>
   <header class="space-y-2">
     <%= render DS::Link.new(text: t(".portfolio"), href: portfolio_path) %>
     <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>

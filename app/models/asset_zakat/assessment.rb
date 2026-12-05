@@ -15,6 +15,20 @@ module AssetZakat
       user.family.accounts.accessible_by(user).historical.where(accountable_type: ACCOUNT_TYPES)
     end
 
+    def self.applicable_answers(dates, assessment_date)
+      earlier = dates.keys.filter_map { |key| AssetZakat.parse_date(key) }.select { |date| date < assessment_date }.sort
+      carried = earlier.each_with_object({}) do |date, answers|
+        dates.fetch(date.iso8601).each do |id, answer|
+          stable = answer.slice("purpose", "ownership_percent", "acquisition")
+          if stable["purpose"] == "resale" && stable["acquisition"] == "exchange" && !%w[changed sold].include?(answer["trade_state"])
+            stable.merge!(answer.slice("hawl_started_on", "hawl_due_on"))
+          end
+          answers[id] = stable
+        end
+      end
+      carried.merge(dates.fetch(assessment_date.iso8601, {}))
+    end
+
     def initialize(user:, date:, answers:, profile: "shafii")
       @user = user
       @date = date

@@ -1,6 +1,27 @@
 {
   "en": {
     "zakat": {
+      "integration": {
+        "cash": "Cash",
+        "investments": "Investments",
+        "title": "Combined Zakat preview",
+        "method": "Shafi‘i trade and investment rules with the Cash continuous-Nisab preview. Assessment date %{date} · %{currency}.",
+        "synthetic": "The Cash assessment uses a synthetic USD 100 per gram gold series and a synthetic cash balance for this demo date.",
+        "confirmed": "Wealth with confirmed module evidence",
+        "confirmed_hint": "Cash with completed Hawl, confirmed investment positions, and qualifying trade assets.",
+        "estimated": "Additional estimated wealth",
+        "estimated_hint": "Shown separately from confirmed wealth.",
+        "preview": "Contribution on confirmed wealth",
+        "preview_hint": "Applies the gold Nisab to the confirmed combined base. A final payable amount requires reconciliation and complete evidence.",
+        "unresolved": "Needs review: %{items}.",
+        "pending": {
+          "currency": "assessment currency differs from the family currency",
+          "cash": "Cash evidence or Hawl",
+          "assets": "Property and Vehicle evidence",
+          "receipts": "brokerage cash, dividends, or rental and sale receipts",
+          "investments": "Investment evidence or Hawl"
+        }
+      },
       "title": "Zakat",
       "subtitle": "A personal, explainable view of your cash. Your accounts stay untouched.",
       "preview": "Preview",
