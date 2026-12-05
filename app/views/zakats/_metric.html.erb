@@ -1,0 +1,5 @@
+<%= render DS::Card.new do %>
+  <p class="text-sm text-secondary"><%= label %></p>
+  <p class="text-xl @3xl:text-2xl break-words font-semibold text-primary privacy-sensitive mt-3"><%= value %></p>
+  <p class="text-xs text-secondary mt-2"><%= hint %></p>
+<% end %>
