@@ -21,6 +21,9 @@ module InvestmentZakat
       return Decision.new(:unsupported, :profile, nil, nil, nil) unless @profile == "shafii"
       return Decision.new(:unsupported, category, nil, nil, nil) unless %i[equity equity_fund deposit bond bond_fund].include?(category)
       return Decision.new(:needs_confirmation, :ownership, nil, nil, nil) unless positive_fraction?(ownership)
+      if evidence[:unavailable_evidence_fx]
+        return Decision.new(:missing_data, :evidence_fx, nil, nil, evidence[:source])
+      end
 
       decision = if %i[deposit bond bond_fund].include?(category)
         principal(category, evidence)

@@ -12,7 +12,9 @@ class InvestmentZakatsController < ApplicationController
   end
 
   def update
-    answers = params.expect(answers: [ :estimate, :bulk, :ownership_mode, :joint_percent,
+    return update_reported_evidence if params.key?(:reported_evidence)
+
+    answers = params.expect(answers: [ :estimate, :bulk, :ownership_mode, :joint_percent, :reuse_purposes,
       { ownership: {}, ownership_exceptions: {}, purposes: {}, equities: {} } ])
     assessment = InvestmentZakat::Assessment
     classification = InvestmentZakat::Classification
@@ -45,6 +47,7 @@ class InvestmentZakatsController < ApplicationController
         confirmed |= [ key ] if submitted_equities[key] == "1"
       end
       purposes = saved.fetch("purposes", {}).select { |key, _| account_ids.include?(key.split(":", 2).first) }
+      earlier = answers[:reuse_purposes] == "1" ? assessment.earlier_purposes(preferences["investment_zakat"], @date) : {}
       bulk_count = 0
       holdings.each do |key, security|
         next unless classification.security(security) == :equity || confirmed.include?(key)
@@ -55,6 +58,8 @@ class InvestmentZakatsController < ApplicationController
         if bulk && purposes[key].nil?
           purposes[key] = bulk
           bulk_count += 1
+        elsif purposes[key].nil? && earlier.key?(key) && classification.security(security) == :equity
+          purposes[key] = earlier[key].presence_in(%w[trading long_term])
         end
       end
       updated = {
@@ -62,6 +67,7 @@ class InvestmentZakatsController < ApplicationController
         "purposes" => purposes.compact, "ownership" => ownership.compact,
         "ownership_exceptions" => exceptions, "equities" => confirmed
       }
+      updated["reported_evidence"] = saved["reported_evidence"] if saved.key?("reported_evidence")
       changed = updated.any? { |key, value| saved.fetch(key) { key == "estimate" ? false : value.class.new } != value }
       preferences["investment_zakat"][@date.iso8601] = updated if changed
       flash[:investment_zakat_saved] = if changed
@@ -86,7 +92,47 @@ class InvestmentZakatsController < ApplicationController
       InvestmentZakat::Assessment.new(user: Current.user, date: date,
         estimate: answers["estimate"] == true, purposes: answers.fetch("purposes", {}),
         ownership: answers.fetch("ownership", {}).transform_values(&:to_d),
-        confirmed_equities: answers.fetch("equities", []))
+        confirmed_equities: answers.fetch("equities", []), reported_evidence: answers.fetch("reported_evidence", {}))
+    end
+
+    def update_reported_evidence
+      input = params.expect(reported_evidence: %i[key source hawl_due_on company_payment zakatable_assets
+        no_zakatable_assets purpose composition_verified principal permissible_returns recoverable wrapper_verified use_stored_cost])
+      changed = false
+      Current.user.with_locked_preferences do |preferences|
+        dates = preferences.fetch("investment_zakat", {})
+        answers = dates.fetch(@date.iso8601, {})
+        rows = build_assessment(@date, answers).rows.select { |row| row.evidence_key == input[:key] }
+        row = rows.first
+        unless rows.one? && InvestmentZakat::ReportedEvidence.supported?(row.category) &&
+            (!row.holding || row.holding.qty.positive?)
+          raise InvestmentZakat::ReportedEvidence::Invalid
+        end
+
+        record = InvestmentZakat::ReportedEvidence.parse(row.category, input, currency: row.account.currency)
+        if record["use_stored_cost"]
+          holding = row.holding
+          raise InvestmentZakat::ReportedEvidence::Invalid unless holding&.known_cost_basis&.positive?
+
+          record["stored_cost_amount"] = (holding.qty * holding.known_cost_basis).to_s("F")
+          record["stored_cost_currency"] = holding.currency
+        end
+        reports = answers.fetch("reported_evidence", {})
+        changed = reports[input[:key]] != record
+        if changed
+          preferences["investment_zakat"] = dates.merge(@date.iso8601 => answers.merge(
+            "reported_evidence" => reports.merge(input[:key] => record)))
+        end
+      end
+      if changed
+        flash[:investment_zakat_saved] = t(".saved")
+      else
+        flash[:investment_zakat_notice] = t(".no_changes")
+      end
+      redirect_to investment_zakat_path(date: @date), status: :see_other
+    rescue InvestmentZakat::ReportedEvidence::Invalid
+      flash[:investment_zakat_error] = t(".invalid_evidence")
+      redirect_to investment_zakat_path(date: @date), status: :see_other
     end
 
     def ownership_answers(answers, ids, saved)

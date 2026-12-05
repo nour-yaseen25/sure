@@ -1,0 +1,16 @@
+<% ticker = row.holding.security.ticker %>
+<% key = row.position_key %>
+<% if InvestmentZakat::Classification.confirmable_stock?(row.holding.security) %>
+  <label class="flex items-start gap-2 text-sm text-primary">
+    <%= check_box_tag "answers[equities][#{key}]", "1", Array(@answers["equities"]).include?(key), id: "equity_#{row.holding.id}" %>
+    <%= t("investment_zakats.show.confirm_stock", ticker: ticker) %>
+  </label>
+<% end %>
+<div class="form-field max-w-lg">
+  <div class="form-field__body">
+    <%= label_tag "purpose_#{row.holding.id}", t("investment_zakats.show.position_purpose", ticker: ticker), class: "text-sm text-primary" %>
+    <%= select_tag "answers[purposes][#{key}]",
+      options_for_select([[t("investment_zakats.show.no_saved_purpose"), ""]] + choices, purpose),
+      id: "purpose_#{row.holding.id}", class: "form-field__input" %>
+  </div>
+</div>

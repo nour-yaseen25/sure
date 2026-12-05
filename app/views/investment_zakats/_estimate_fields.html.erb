@@ -1,0 +1,6 @@
+<label class="flex items-start gap-2 text-sm text-primary">
+  <%= hidden_field_tag "answers[estimate]", "0", id: nil %>
+  <%= check_box_tag "answers[estimate]", "1", @answers["estimate"] == true %>
+  <%= t("investment_zakats.show.estimate") %>
+</label>
+<p class="text-sm text-secondary"><%= t("investment_zakats.show.estimate_explanation") %></p>

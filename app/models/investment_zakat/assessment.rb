@@ -13,6 +13,10 @@ module InvestmentZakat
       def contribution_key
         [ account.id, holding ? holding.security_id : category, holding&.currency ]
       end
+
+      def evidence_key
+        holding ? position_key : account.id
+      end
     end
 
     CashContribution = Data.define(:account_id, :date, :currency, :amount, :ownership, :source) do
@@ -25,7 +29,7 @@ module InvestmentZakat
 
     attr_reader :date, :currency, :rows, :cash_contributions, :income_receipts, :account_values, :accounts
 
-    def initialize(user:, date:, profile: "shafii", estimate: false, purposes: {}, ownership: {}, evidence: {}, confirmed_equities: [])
+    def initialize(user:, date:, profile: "shafii", estimate: false, purposes: {}, ownership: {}, evidence: {}, confirmed_equities: [], reported_evidence: {})
       raise ArgumentError, "Assessment requires a user and a non-future date" unless user && date.is_a?(Date) && date <= Date.current
 
       @date = date
@@ -35,6 +39,7 @@ module InvestmentZakat
       @purposes = purposes
       @ownership = ownership
       @evidence = evidence
+      @reported_evidence = reported_evidence
       @confirmed_equities = confirmed_equities
       @rows = []
       @cash_contributions = []
@@ -75,7 +80,9 @@ module InvestmentZakat
         decision = row.decision
         decision.potential_zakat unless decision.status == :not_due || decision.methodology == :income_only
       end
-      amounts.sum if amounts.any?
+      return amounts.sum if amounts.any?
+
+      0.to_d if rows.any? && rows.all? { |row| row.decision.status == :not_due } && cash_contributions.empty?
     end
 
     def outstanding_count
@@ -84,6 +91,26 @@ module InvestmentZakat
 
     def purpose_positions
       rows.select(&:purpose_position?).uniq(&:position_key)
+    end
+
+    def self.earlier_purposes(saved_dates, date)
+      earlier = saved_dates.select { |day, answers| day < date.iso8601 && answers.fetch("purposes", {}).present? }
+      earlier.max_by(&:first)&.last&.fetch("purposes", {}) || {}
+    end
+
+    def review_groups
+      rows.reject { |row| %i[calculated not_due].include?(row.decision.status) }
+        .group_by do |row|
+          if %i[ownership purpose].include?(row.decision.methodology) && (row.purpose_position? || row.decision.methodology == :ownership)
+            :answers
+          elsif %i[market_value account_snapshot snapshot_mismatch evidence_fx].include?(row.decision.methodology)
+            :sync
+          elsif row.decision.status == :unsupported
+            :unavailable
+          else
+            :evidence
+          end
+        end.transform_values(&:size).merge(cash: cash_contributions.size)
     end
 
     # Compare like-for-like market values within each account. Keep anything
@@ -118,15 +145,20 @@ module InvestmentZakat
         quote = balance && @valuation.convert(balance.end_balance, balance.currency, source: "balances")
         account_values << quote
         holdings = @holdings.fetch(account.id, [])
+        facts = @evidence.fetch(account.id, {})
+        if holdings.empty? && %i[deposit bond].include?(category)
+          facts = reported_facts(account.id, category, account.currency).merge(facts)
+        end
 
-        if category == :crypto || (category != :unclassified && @evidence.dig(account.id, :wrapper_verified) != true)
-          rows << review(account, category, quote, :unsupported, :account_terms, ownership)
+        if category == :crypto || (category != :unclassified && facts[:wrapper_verified] != true)
+          status = holdings.empty? && %i[deposit bond].include?(category) ? :missing_data : :unsupported
+          rows << review(account, category, quote, status, :account_terms, ownership)
           return
         end
 
         if holdings.empty? && %i[deposit bond].include?(category)
           decision = @rules.assess(category: category, market_value: quote&.value, date: date,
-            ownership: ownership, evidence: @evidence.fetch(account.id, {}))
+            ownership: ownership, evidence: facts)
           rows << Row.new(account, nil, category, quote, decision, ownership)
           return
         end
@@ -144,11 +176,33 @@ module InvestmentZakat
         decision = if holding.qty.negative? || category == :synthetic_cash
           Rules::Decision.new(:needs_confirmation, category == :synthetic_cash ? :synthetic_cash : :short_position, nil, nil, nil)
         else
+          facts = @evidence.fetch(key, {})
+          purpose = @purposes[key]
+          if @holdings.fetch(account.id).one? { |record| record.security_id == holding.security_id }
+            reported = reported_facts(key, category, account.currency)
+            if category == :bond && reported.delete(:use_stored_cost)
+              stored_amount = holding.known_cost_basis && holding.qty * holding.known_cost_basis
+              if stored_amount && reported[:stored_cost_amount] == stored_amount.to_s("F") &&
+                  reported[:stored_cost_currency] == holding.currency
+                stored = @valuation.convert(stored_amount, holding.currency, source: "holdings")
+                reported[:principal] = stored&.value
+                reported[:unavailable_evidence_fx] = true unless stored
+              end
+            end
+            facts = reported.merge(facts)
+            if category == :equity_fund && facts[:equity_composition_verified]
+              purpose ||= @reported_evidence.dig(key, "purpose")
+            end
+          end
           @rules.assess(category: category, market_value: quote&.value, date: date, ownership: ownership,
-            purpose: @purposes[key], evidence: @evidence.fetch(key, {}))
+            purpose: purpose, evidence: facts)
         end
         rows << Row.new(account, holding, category, quote, decision, ownership)
         collect_receipts(account, holding, ownership) if decision.methodology == :income_only
+      end
+
+      def reported_facts(key, category, currency)
+        ReportedEvidence.for_rules(@reported_evidence[key], category: category, currency: currency, valuation: @valuation)
       end
 
       def collect_receipts(account, holding, ownership)

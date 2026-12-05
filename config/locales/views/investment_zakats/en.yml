@@ -1,6 +1,7 @@
 en:
   investment_zakats:
     update:
+      invalid_evidence: Evidence was not saved. Use a current investment on this date, enter nonnegative amounts, and name the dated statement or reviewed calculation.
       saved: Assessment answers saved.
       saved_with_bulk:
         one: Assessment answers saved. The bulk choice filled 1 unanswered share position.
@@ -23,18 +24,73 @@ en:
       partial: "· partial estimate"
       provisional: "· provisional"
     show:
+      evidence_source: "Evidence: %{source}"
+      zero_hawl: "Contribution is zero on this date because the confirmed holding period ends on %{date}."
+      zero_paid: The issuer already paid the full amount for this position and period. The remaining contribution is zero.
       title: Investment Zakat
+      individual_answers: Add individual exceptions
+      saved_answers: Review saved answers
+      estimate_option: Share estimate preference
+      edit_answer: "Edit %{label}"
+      system_followup: Items Sure still needs to check
+      empty_investment_account: No positions or brokerage cash to assess on this date.
+      position_value: Value
+      assessed_value: Assessed wealth
+      contribution: Zakat contribution
+      no_amount: —
+      calculation_details: Calculation and sources
+      quote_origin: "Source: %{source}, dated %{date}"
+      go_to_questions: Go to assessment questions
+      open_account: Open account to check sync
+      card_status:
+        calculated: Calculated
+        estimated: Estimated
+        partial: Partial estimate
+        not_due: Excluded this date
+        needs_confirmation: Awaiting information
+        missing_data: Awaiting data
+        unsupported: Calculation unavailable
+      responsibility:
+        answer: Your answer needed.
+        sync: Sure needs updated records.
+        unavailable: No supported calculation yet.
+        evidence: Sure still needs verified evidence.
+      intro: See how much of your investments can be assessed for Zakat and what still needs checking.
+      next_steps: What to do next
+      progress: "Still to answer on this date · Accounts to confirm: %{accounts} · Share purposes to confirm: %{positions}"
+      action_answers: Answer the questions below, then save to update your estimate. Use the group choices when the same answer applies.
+      answers_done: You have no new answers to give. You can review or edit saved answers below.
+      action_sync:
+        one: "Sure needs a dated account record, price, or exchange rate for 1 item. Sync the account and reopen this date. Other investments can still be assessed."
+        other: "Sure needs dated account records, prices, or exchange rates for %{count} items. Sync the accounts and reopen this date. Other investments can still be assessed."
+      action_evidence:
+        one: "1 item needs fund, account, or eligibility evidence that Sure cannot verify automatically yet. You can continue assessing your other investments."
+        other: "%{count} items need fund, account, or eligibility evidence that Sure cannot verify automatically yet. You can continue assessing your other investments."
+      action_unavailable:
+        one: "Sure cannot calculate Zakat for 1 item with the current rules and records. Open its details to see why. You can assess other investments in the meantime."
+        other: "Sure cannot calculate Zakat for %{count} items with the current rules and records. Open their details to see why. You can assess other investments in the meantime."
+      action_cash:
+        one: "1 brokerage cash amount is shown separately for the Cash Zakat assessment. It is outside this investment estimate."
+        other: "%{count} brokerage cash amounts are shown separately for the Cash Zakat assessment. They are outside this investment estimate."
+      ownership_help: "Zakat applies only to your share. Choose fully owned if the entire balance is yours, or jointly owned if you share it. For example, enter 50% if you own half. Open an account below if its share differs."
+      reuse_purposes: Reuse my earlier answers for matching shares where my reason for buying them was the same on this assessment date.
+      investments_heading: Your investments and saved answers
+      investments_help: Open an account to check its holdings, edit an individual answer, or see what is holding up an estimate.
+      jump_to_save: Go to save controls
+      data_sources: Market data sources and update dates
+      data_sources_help: Sure uses saved prices and exchange rates from its sync and import providers. Open an investment above to see the quote date, exchange rate and last stored update. Older assessment dates use records available for those dates. The stored records do not identify their individual providers.
       portfolio: Portfolio
       pending: These figures are preliminary. The amount due depends on what you own, how long you have owned it, and whether your combined wealth reaches the minimum threshold.
       date: Assessment date
       assess: View assessment
       known_value: Known investment value
       identified_wealth: Assessed zakatable wealth
-      provisional: Provisional Zakat
+      provisional: Estimated Zakat so far
+      estimate_unavailable: No estimate yet. See what to do next below.
       outstanding: Outstanding items
-      payable: Final payable status
+      payable: Final Zakat amount
       pending_shared: Pending shared assessment
-      unavailable: Awaiting information
+      unavailable: Awaiting information. See what to do next below.
       positions: Investments
       instrument: Instrument
       categories:
@@ -54,7 +110,7 @@ en:
       bulk_ownership: Confirm ownership
       saved_ownership: "%{count} accounts have saved ownership for this date."
       saved_purposes: "%{count} positions have a saved purpose for this date."
-      purpose_examples: Choose trading if you bought shares mainly to resell at a profit. Choose long-term if you bought them mainly for dividends or to own part of the business. Use individual answers if you do both.
+      purpose_examples: "Choose trading if you bought shares mainly to resell at a profit. The estimate starts with their full value. Choose long-term if you bought them for ongoing returns, such as dividends. The estimate then uses eligible company assets or an optional approximation. If you do both, answer each share separately."
       estimate_explanation: "For eligible long-term shares, the estimate uses 25% of their value, then applies 2.5%. A $10,000 position gives an estimated $62.50. This applies only when company asset data is unavailable. Other eligibility checks still apply."
       ownership_mode: Apply to accounts without an ownership answer
       joint_percent: Your share for jointly owned accounts (%)
@@ -109,15 +165,28 @@ en:
       statuses:
         calculated: Calculated
         estimated: Estimated
-        needs_confirmation: Needs confirmation
-        missing_data: Missing data
-        unsupported: Unsupported
+        needs_confirmation: Eligibility needs checking
+        missing_data: Records needed for this item
+        unsupported: Calculation unavailable for this item
         not_due: Not due
+      row_summary:
+        evidence_fx: Dated exchange rate for the statement needed
+        ownership: Confirm your ownership share
+        purpose: Confirm why you bought the shares
+        market_value: Dated price or exchange rate needed
+        account_snapshot: Dated account records needed
+        snapshot_mismatch: Balance and holdings need to match
+        fund_composition: Verified fund holdings needed
+        bond_fund: Fund principal and holding period need verification
+        account_terms: Dated account terms needed
+        recoverable_principal: Recoverable principal needs verification
+        underlying_assets: Verified company assets needed
       sources:
         security_prices: stored market price
         balances: account balance history
       methods:
-        review: Review the instrument or account terms before applying a calculation.
+        evidence_fx: Sync the account for the assessment date. Sure needs the exchange rate between the statement currency and your reporting currency before this amount can be included.
+        review: Sure has no formula for this holding as classified. Check its instrument type and dated terms on the custodian statement before requesting a reviewed calculation.
         ownership: Confirm the portion you actually own. Access to a shared account does not establish ownership.
         purpose: Select why you acquired these shares. Use individual answers if your purposes differ.
         trading: Trading shares use market value at the assessment date. Confirm the Hawl and any payment made on your behalf.
@@ -126,14 +195,35 @@ en:
         account_snapshot: An account balance, position snapshot, or exchange rate is missing for this date.
         snapshot_mismatch: The dated holdings and balance history do not reconcile.
         underlying_assets: Long-term shares use verified company-level zakatable assets. If the data is unavailable, an eligible estimate may be used.
-        fund_composition: Confirm the fund’s underlying assets before applying an equity methodology.
-        bond_fund: The issuer’s holdings identify the type of fund. Its quoted price cannot establish your share of recoverable principal or the time you have held eligible wealth.
-        fund: The fund composition needs verification before assessment.
+        fund_composition: Use the issuer’s dated holdings report or reviewed calculation to confirm whether the fund can use the equity method. A mixed fund needs a separate calculation of its components.
+        bond_fund: Ask the fund provider or Zakat adviser for the dated recoverable principal attributable to your units, excluding interest. The quoted price cannot establish that figure.
+        fund: Start with the issuer’s dated holdings report to identify the fund’s assets. Sure cannot calculate a mixed or unclassified fund from its unit price.
         account_terms: The account’s label and balance do not establish what you were entitled to access on this date. Sure needs dated plan or custodian terms before it can use this balance.
         synthetic_cash: The provider reported cash as a position. Its overlap with brokerage cash requires review.
         negative_cash: A negative brokerage balance needs review before any liability treatment.
         short_position: A short position needs review.
-        recoverable_principal: Verified recoverable principal is required.
-        permissible_returns: Verify the amount of permissible returns before including them.
-        company_paid: Company payments must cover the same shareholder, shares, and assessment period.
+        recoverable_principal: Use the principal excluding interest from a dated broker or deposit statement and confirm that you can recover it. If the saved bond cost changed, confirm the new cost or enter the statement amount.
+        permissible_returns: Copy the permissible profit from the dated deposit statement. Enter zero only if the statement confirms there was none.
+        company_paid: Confirm from the dated issuer notice which shares and period the payment covers. If the issuer paid only part, a reviewed calculation must reconcile the remaining amount.
         income_only: The verified principal is excluded. Track retained income by receipt and its applicable Hawl.
+    calculation_evidence:
+      title: Add or update calculation evidence
+      help: "Use a statement or reviewed calculation for %{date}. Copy only figures already shown for this account or holding, before applying your ownership percentage. Enter amounts in %{currency}. Leave unknown fields blank."
+      unknown: Unknown
+      equity_fund_verified: A fund report or reviewed calculation confirms that this position can be assessed as an equity fund.
+      bond_fund_verified: A reviewed fund statement confirms this principal is attributable to my units and excludes interest and unrelated assets.
+      assets: Eligible company or fund assets attributable to this position, as shown in a reviewed Zakat calculation
+      no_assets: The reviewed calculation explicitly confirms zero eligible underlying assets.
+      payment_label: Did the issuer pay Zakat for this position and period?
+      payment:
+        unpaid: The issuer confirms it did not pay on my behalf
+        fully_paid: The issuer confirms it paid in full on my behalf
+        partial: The issuer confirms it paid part
+      principal: Recoverable principal shown on the statement, excluding interest
+      stored_cost: "Use the dated cost Sure has recorded (%{value}). I confirm it matches the principal and excludes interest. Leave the principal field blank to use it."
+      returns: Permissible profit shown on the deposit statement. Enter 0 only if the statement confirms none.
+      recoverable: The statement confirms this principal can be recovered from the provider.
+      wrapper_verified: The dated account terms confirm this deposit or bond balance represents my recoverable investment.
+      hawl: Date your Zakat holding period ends, if confirmed by your records or a reviewed calculation
+      source: Statement name or reviewed calculation reference
+      save: Save evidence

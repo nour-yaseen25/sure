@@ -1,0 +1,102 @@
+<% decision = row.decision %>
+<% amount = decision.potential_zakat unless decision.methodology == :income_only %>
+<% status = decision.status == :needs_confirmation && amount ? :partial : decision.status %>
+<% next_step = if %i[ownership purpose].include?(decision.methodology)
+  :answer
+elsif %i[market_value account_snapshot snapshot_mismatch evidence_fx].include?(decision.methodology)
+  :sync
+elsif decision.status == :unsupported
+  :unavailable
+else
+  :evidence
+end %>
+<% ticker = row.holding&.security&.ticker %>
+<% tone = { calculated: :success, estimated: :info, partial: :info, not_due: :neutral }.fetch(status, :warning) %>
+<article class="min-w-0 rounded-xl border border-primary bg-container p-3 sm:p-4">
+  <div class="flex flex-wrap items-start justify-between gap-2">
+    <div class="min-w-0">
+      <h4 class="break-words font-semibold text-primary"><%= ticker || t("investment_zakats.show.account_review") %></h4>
+      <p class="text-sm text-secondary"><%= t("investment_zakats.show.categories.#{row.category}", default: t("investment_zakats.show.categories.review")) %></p>
+    </div>
+    <%= render DS::Pill.new(label: t("investment_zakats.show.card_status.#{status}"), tone: tone, marker: false) %>
+  </div>
+
+  <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
+    <% { position_value: row.quote&.value, assessed_value: decision.status == :not_due ? 0.to_d : decision.wealth, contribution: amount }.each do |label, value| %>
+      <div class="min-w-0">
+        <dt class="text-secondary"><%= t("investment_zakats.show.#{label}") %></dt>
+        <dd class="privacy-sensitive break-words font-medium text-primary"><%= value ? format_money(Money.new(value, @assessment.currency)) : t("investment_zakats.show.no_amount") %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% unless %i[calculated not_due].include?(decision.status) %>
+    <div class="mt-3 space-y-1 text-sm text-secondary">
+      <p><strong class="font-medium text-primary"><%= t("investment_zakats.show.responsibility.#{next_step}") %></strong>
+        <%= t("investment_zakats.show.methods.#{decision.methodology}", default: t("investment_zakats.show.methods.review")) %></p>
+      <% if next_step == :answer %>
+        <%= render DS::Link.new(text: t("investment_zakats.show.go_to_questions"), href: "#zakat-questions", variant: :ghost, size: :sm) %>
+      <% elsif next_step == :sync %>
+        <%= render DS::Link.new(text: t("investment_zakats.show.open_account"), href: account_path(row.account), variant: :ghost, size: :sm) %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="mt-3">
+    <%= render DS::Disclosure.new(title: t("investment_zakats.show.calculation_details")) do %>
+      <div class="space-y-2 text-sm text-secondary">
+        <% if %i[calculated not_due].include?(decision.status) %>
+          <p><%= t("investment_zakats.show.methods.#{decision.methodology}", default: t("investment_zakats.show.methods.review")) %></p>
+        <% end %>
+        <% if amount && decision.status != :not_due %>
+          <p class="privacy-sensitive"><%= t("investment_zakats.show.breakdown",
+            wealth: format_money(Money.new(decision.wealth, @assessment.currency)),
+            amount: format_money(Money.new(amount, @assessment.currency))) %></p>
+        <% end %>
+        <% if decision.status == :not_due %>
+          <p><%= decision.hawl_due_on ? t("investment_zakats.show.zero_hawl", date: l(decision.hawl_due_on)) :
+            t("investment_zakats.show.zero_paid") %></p>
+        <% end %>
+        <% if decision.source.present? %>
+          <p><%= t("investment_zakats.show.evidence_source", source: decision.source) %></p>
+        <% end %>
+        <% rulings = {
+          equity: [ "IIFA Resolution 28", "https://iifa-aifi.org/en/33247.html" ],
+          equity_fund: [ "IIFA Resolution 28", "https://iifa-aifi.org/en/33247.html" ],
+          bond: [ "NZF ruling on bonds", "https://nzf.org.uk/knowledge/is-zakat-due-on-a-bonds-and-treasury-bills/" ],
+          bond_fund: [ "IIFA ruling on recoverable debts", "https://iifa-aifi.org/en/32192.html" ],
+          deposit: [ "Iftaa ruling on deposited funds", "https://www.aliftaa.jo/en-fatwas/3165/rss.aspx" ]
+        } %>
+        <% ruling = if decision.methodology == :nzf_proxy
+          [ t("investment_zakats.show.nzf"), "https://nzf.org.uk/knowledge/zakat-on-stocks-and-shares/" ]
+        elsif decision.methodology == :income_only
+          [ t("investment_zakats.show.iifa_income"), "https://iifa-aifi.org/ar/2093.html" ]
+        else
+          rulings[row.category]
+        end %>
+        <% if ruling %>
+          <%= render DS::Link.new(text: ruling.first, href: ruling.last, size: :sm) %>
+        <% end %>
+        <% if row.holding && (issuer = InvestmentZakat::Classification.issuer_source(row.holding.security)) %>
+          <%= render DS::Link.new(text: t("investment_zakats.show.issuer"), href: issuer, size: :sm) %>
+        <% end %>
+        <% if row.quote %>
+          <p><%= t("investment_zakats.show.quote_origin", date: l(row.quote.date), source: t("investment_zakats.show.sources.#{row.quote.source}")) %></p>
+          <% if row.quote.unit_price %>
+            <p class="privacy-sensitive"><%= t("investment_zakats.show.unit_price",
+              price: format_money(Money.new(row.quote.unit_price, row.quote.price_currency)),
+              age: (@date - row.quote.date).to_i, updated: l(row.quote.price_updated_at, format: :short)) %></p>
+          <% end %>
+          <% row.quote.fx_records.each do |rate| %>
+            <p><%= t("investment_zakats.show.fx_record", from: rate.from_currency, to: rate.to_currency,
+              rate: rate.rate.to_s("F"), date: l(rate.date), updated: l(rate.updated_at, format: :short)) %></p>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <% if InvestmentZakat::ReportedEvidence.supported?(row.category) &&
+    evidence_counts.fetch(row.evidence_key) == 1 && (!row.holding || row.holding.qty.positive?) %>
+    <div class="mt-2"><%= render "calculation_evidence", row: row %></div>
+  <% end %>
+</article>

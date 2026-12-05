@@ -25,6 +25,12 @@ class InvestmentZakatTest < ApplicationSystemTestCase
       sign_in @user
       page.current_window.resize_to(width, 1000)
       visit investment_zakat_path(date: @date - 1)
+      assert_text "What to do next"
+      assert_text "Accounts to confirm: 1"
+      assert_text "Share purposes to confirm: 2"
+      if ENV["ZAKAT_SCREENSHOTS"] == "1"
+        page.save_screenshot(Rails.root.join("tmp", "investment-zakat-first-#{theme}-#{width}.png"))
+      end
       select "Jointly owned", from: "Apply to accounts without an ownership answer"
       fill_in "Your share for jointly owned accounts (%)", with: "50"
       select "Active trading — purchased mainly for resale profit", from: "Default for these positions"
@@ -41,25 +47,36 @@ class InvestmentZakatTest < ApplicationSystemTestCase
       assert_text "Assessment answers saved. The bulk choice filled 2 unanswered share positions."
       assert_text "$500.00"
 
-      find("summary", text: /#{Regexp.escape(@account.name)}/i).click
-      find("summary", text: /Saved ownership: 100%.*Edit/).click
+      find("summary", text: /Review saved answers/i).click
+      edit_answer(@account.name)
       assert_field "ownership_#{@account.id}", with: "100.0"
-      find("summary", text: /Purpose at acquisition for MSFT.*Edit/).click
-      select "Long-term investing — purchased mainly for ownership and returns", from: "Purpose at acquisition for MSFT"
-      click_link "Cancel", exact: true
+      within(find_field("ownership_#{@account.id}").ancestor("form")) { click_button "Cancel" }
+      edit_answer("MSFT · #{@account.name}")
+      within(find_field("Purpose at acquisition for MSFT").ancestor("form")) do
+        select "Long-term investing — purchased mainly for ownership and returns", from: "Purpose at acquisition for MSFT"
+        click_button "Cancel"
+      end
       assert_text "$500.00"
-      find("summary", text: /#{Regexp.escape(@account.name)}/i).click
-      find("summary", text: /Purpose at acquisition for MSFT.*Edit/).click
-      assert_field "Purpose at acquisition for MSFT", with: "trading"
-      select "Long-term investing — purchased mainly for ownership and returns", from: "Purpose at acquisition for MSFT"
-      find("summary", text: /Saved share estimate:.*Edit/).click
-      check "Allow the NZF 25% proxy for confirmed long-term shares when company data is unavailable."
-      click_button "Save changes"
+      edit_answer("MSFT · #{@account.name}")
+      within(find_field("Purpose at acquisition for MSFT").ancestor("form")) do
+        assert_field "Purpose at acquisition for MSFT", with: "trading"
+        select "Long-term investing — purchased mainly for ownership and returns", from: "Purpose at acquisition for MSFT"
+        click_button "Save changes"
+      end
+      assert_text "$250.00"
+      find("summary", text: /Review saved answers/i).click
+      edit_answer("Share estimate preference")
+      estimate_label = "Allow the NZF 25% proxy for confirmed long-term shares when company data is unavailable."
+      within(find_field(estimate_label).ancestor("form")) do
+        check estimate_label
+        click_button "Save changes"
+      end
       assert_text "$312.50"
       visit accounts_path
       visit investment_zakat_path(date: @date)
       assert_text "$312.50"
       assert_text "$200.00"
+      assert_text "You have no new answers to give"
       assert_text "Pending shared assessment"
       assert_selector '[data-controller="time-series-chart"] svg', visible: :all
       assert_selector '[data-controller="donut-chart"] svg', visible: :all
@@ -70,12 +87,16 @@ class InvestmentZakatTest < ApplicationSystemTestCase
       if ENV["ZAKAT_SCREENSHOTS"] == "1"
         page.save_screenshot(Rails.root.join("tmp", "investment-zakat-summary-#{theme}-#{width}.png"))
       end
-      find("summary", text: /#{Regexp.escape(@account.name)}/i).click
-      find("summary", text: /\AAAPL/).click
-      assert_text "$250.00"
-      find("summary", text: /\AMSFT/).click
-      assert_text "$62.50"
-      find("summary", text: /Purpose at acquisition for MSFT.*Edit/).click
+      within(find("article", text: /MSFT/)) do
+        assert_text "$62.50"
+        find("summary", text: /Calculation and sources/i).click
+        assert_text "$2,500.00 identified wealth"
+      end
+      if ENV["ZAKAT_SCREENSHOTS"] == "1"
+        page.save_screenshot(Rails.root.join("tmp", "investment-zakat-cards-#{theme}-#{width}.png"))
+      end
+      find("summary", text: /Review saved answers/i).click
+      edit_answer("MSFT · #{@account.name}")
       assert_field "Purpose at acquisition for MSFT", with: "long_term"
       if ENV["ZAKAT_SCREENSHOTS"] == "1"
         page.save_screenshot(Rails.root.join("tmp", "investment-zakat-#{theme}-#{width}.png"))
@@ -122,9 +143,7 @@ class InvestmentZakatTest < ApplicationSystemTestCase
     end
 
     visit investment_zakat_path(date: date)
-    summary = find("summary", text: /Verification only brokerage/i)
-    summary.click
-    within(summary.find(:xpath, "..")) do
+    within(find("h3", text: "Verification only brokerage").find(:xpath, "..")) do
       assert_text "$1,000.00 in brokerage cash"
       assert_no_selector "select[name^='answers[purposes]']"
     end
@@ -161,4 +180,10 @@ class InvestmentZakatTest < ApplicationSystemTestCase
       page.save_screenshot(Rails.root.join("tmp", "investment-zakat-supported-strategies.png"))
     end
   end
+
+  private
+    def edit_answer(label)
+      accessible_name = "Edit #{label}".to_json
+      find("button[aria-label=#{accessible_name}]").click
+    end
 end
