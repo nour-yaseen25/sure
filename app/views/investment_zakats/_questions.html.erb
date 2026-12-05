@@ -1,0 +1,100 @@
+<% ownership = @answers.fetch("ownership", {}) %>
+<% exceptions = Array(@answers["ownership_exceptions"]) %>
+<% accounts = @assessment.accounts %>
+<% pending_accounts = accounts.reject { |account| ownership.key?(account.id) || exceptions.include?(account.id) } %>
+<% positions = @assessment.purpose_positions %>
+<% purposes = @answers.fetch("purposes", {}) %>
+<% pending_positions = positions.reject { |row| purposes.key?(row.position_key) } %>
+<% choices = %w[trading long_term].map { |purpose| [t("investment_zakats.show.purposes.#{purpose}"), purpose] } %>
+<% saved_accounts = accounts - pending_accounts %>
+<% saved_positions = positions - pending_positions %>
+<% estimate_saved = positions.any? && @answers.key?("estimate") %>
+
+<section aria-labelledby="investment-zakat-questions" id="zakat-questions" class="scroll-mt-4">
+  <%= render DS::Card.new(class: "space-y-3") do %>
+    <h2 id="investment-zakat-questions" class="font-semibold text-primary"><%= t("investment_zakats.show.next_steps") %></h2>
+    <% if pending_accounts.any? || pending_positions.any? %>
+      <p class="text-sm text-secondary"><%= t("investment_zakats.show.progress", accounts: pending_accounts.size, positions: pending_positions.size) %></p>
+      <%= styled_form_with url: investment_zakat_path(date: @date), method: :patch, scope: :answers,
+        class: "space-y-4 [&:has(option[value=joint]:checked)_.joint-ownership]:block", data: { turbo: false } do |form| %>
+        <% if pending_accounts.any? %>
+          <fieldset class="space-y-2">
+            <legend class="font-medium text-primary"><%= t("investment_zakats.show.bulk_ownership") %></legend>
+            <p class="text-sm text-secondary"><%= t("investment_zakats.show.ownership_help") %></p>
+            <div class="grid gap-2 sm:grid-cols-2">
+              <%= form.select :ownership_mode, %w[full joint].map { |mode| [t("investment_zakats.show.ownership_modes.#{mode}"), mode] },
+                { label: t("investment_zakats.show.ownership_mode"), include_blank: t("investment_zakats.show.keep_answers") } %>
+              <div class="joint-ownership hidden">
+                <%= form.number_field :joint_percent, label: t("investment_zakats.show.joint_percent"), min: "0.000001", max: 100, step: "0.000001" %>
+              </div>
+            </div>
+          </fieldset>
+        <% end %>
+        <% if pending_positions.any? %>
+          <fieldset class="space-y-2">
+            <legend class="font-medium text-primary"><%= t("investment_zakats.show.bulk_title") %></legend>
+            <p class="text-sm text-secondary"><%= t("investment_zakats.show.purpose_examples") %></p>
+            <%= form.select :bulk, choices, { label: t("investment_zakats.show.purpose"), include_blank: t("investment_zakats.show.keep_answers") } %>
+            <% earlier = InvestmentZakat::Assessment.earlier_purposes(@saved_dates, @date) %>
+            <% if pending_positions.any? { |row| InvestmentZakat::Classification.security(row.holding.security) == :equity && earlier.key?(row.position_key) } %>
+              <label class="flex items-start gap-2 text-sm text-primary">
+                <%= form.check_box :reuse_purposes, include_hidden: false %><%= t("investment_zakats.show.reuse_purposes") %>
+              </label>
+            <% end %>
+          </fieldset>
+        <% end %>
+        <%= render DS::Disclosure.new(title: t("investment_zakats.show.individual_answers")) do %>
+          <div class="grid gap-3 @lg:grid-cols-2">
+            <% pending_accounts.each do |account| %>
+              <div class="space-y-2 rounded-lg border border-primary p-3">
+                <p class="text-sm font-medium text-primary"><%= account.name %></p>
+                <%= render "ownership_fields", account: account, share: nil, exception: false %>
+              </div>
+            <% end %>
+            <% pending_positions.each do |row| %>
+              <div class="space-y-2 rounded-lg border border-primary p-3">
+                <p class="text-sm font-medium text-primary"><%= row.account.name %></p>
+                <%= render "purpose_fields", row: row, purpose: nil, choices: choices %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+        <% if positions.any? && !estimate_saved %>
+          <%= render DS::Disclosure.new(title: t("investment_zakats.show.estimate_option")) do %>
+            <div class="space-y-2"><%= render "estimate_fields" %></div>
+          <% end %>
+        <% end %>
+        <%= render "answer_actions", primary: t("investment_zakats.show.save"), inline: false %>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t("investment_zakats.show.answers_done") %></p>
+    <% end %>
+
+    <% if saved_accounts.any? || saved_positions.any? || estimate_saved %>
+      <%= render DS::Disclosure.new(title: t("investment_zakats.show.saved_answers")) do %>
+        <% saved_accounts.each do |account| %>
+          <% share = ownership[account.id] %>
+          <% exception = exceptions.include?(account.id) %>
+          <% value = exception ? t("investment_zakats.show.ownership_exception") : t("investment_zakats.show.ownership_saved_value",
+            percent: number_to_percentage(share.to_d * 100, precision: 6, strip_insignificant_zeros: true)) %>
+          <%= render layout: "investment_zakats/answer_editor", locals: { label: account.name, value: value } do %>
+            <%= render "ownership_fields", account: account, share: share, exception: exception %>
+          <% end %>
+        <% end %>
+        <% saved_positions.each do |row| %>
+          <% purpose = purposes.fetch(row.position_key) %>
+          <% label = "#{row.holding.security.ticker} · #{row.account.name}" %>
+          <%= render layout: "investment_zakats/answer_editor", locals: { label: label, value: t("investment_zakats.show.purposes.#{purpose}") } do %>
+            <%= render "purpose_fields", row: row, purpose: purpose, choices: choices %>
+          <% end %>
+        <% end %>
+        <% if estimate_saved %>
+          <% value = t(@answers["estimate"] ? "investment_zakats.show.enabled" : "investment_zakats.show.disabled") %>
+          <%= render layout: "investment_zakats/answer_editor", locals: { label: t("investment_zakats.show.estimate_option"), value: value } do %>
+            <%= render "estimate_fields" %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

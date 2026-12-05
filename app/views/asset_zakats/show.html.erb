@@ -1,0 +1,143 @@
+<% content_for :title, t("asset_zakats.title") %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<div class="space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t("asset_zakats.title") %></h1>
+    <p class="text-sm text-secondary"><%= t("asset_zakats.method") %></p>
+  </header>
+
+  <%= styled_form_with url: asset_zakat_path, method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
+    <%= form.date_field :date, value: @date, max: Date.current, required: true, label: t("asset_zakats.date") %>
+    <%= render DS::Button.new(text: t("asset_zakats.open"), type: :submit) %>
+  <% end %>
+  <% if flash[:notice] %>
+    <%= render DS::Alert.new(message: flash[:notice], variant: :success, live: :status) %>
+  <% elsif flash[:alert] %>
+    <%= render DS::Alert.new(message: flash[:alert], variant: :error, live: :alert) %>
+  <% end %>
+
+  <% contributions = @assessment.contributions %>
+  <% recorded = @assessment.rows.filter_map(&:recorded_value) %>
+  <% exempt = @assessment.rows.count { |row| %i[personal rental business non_exchange changed sold].include?(row.decision.status) } %>
+  <% pending = @assessment.rows.count { |row| row.decision.wealth.nil? } %>
+  <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <% {
+      recorded: recorded.any? ? format_money(Money.new(recorded.sum, @assessment.currency)) : t("asset_zakats.no_data"),
+      wealth: contributions.any? ? format_money(Money.new(contributions.sum(&:wealth), @assessment.currency)) : t("asset_zakats.no_estimate"),
+      potential: contributions.any? ? format_money(Money.new(contributions.sum(&:potential), @assessment.currency)) : t("asset_zakats.no_estimate"),
+      exempt: exempt,
+      pending: pending
+    }.each do |key, value| %>
+      <div class="rounded-xl border border-primary bg-container p-3">
+        <dt class="text-sm text-secondary"><%= t("asset_zakats.metrics.#{key}") %></dt>
+        <dd class="privacy-sensitive font-semibold text-primary"><%= value %></dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% unanswered_purpose = @assessment.rows.count { |row| row.answer["purpose"].blank? } %>
+  <% unanswered_ownership = @assessment.rows.count { |row| row.answer["ownership_percent"].blank? } %>
+  <% if unanswered_purpose.positive? || unanswered_ownership.positive? %>
+    <section class="space-y-3 rounded-xl border border-primary bg-container p-4">
+      <h2 class="font-semibold"><%= t("asset_zakats.bulk_heading") %></h2>
+      <p class="text-sm text-secondary"><%= t("asset_zakats.bulk_hint") %></p>
+      <%= styled_form_with url: asset_zakat_path(date: @date), method: :patch, class: "flex flex-wrap items-end gap-3" do |form| %>
+        <%= hidden_field_tag :bulk, "1" %>
+        <% if unanswered_purpose.positive? %>
+          <%= form.select :bulk_purpose, AssetZakat::PURPOSES.map { |purpose| [t("asset_zakats.purposes.#{purpose}"), purpose] },
+            { include_blank: true, label: t("asset_zakats.bulk_purpose", count: unanswered_purpose) } %>
+        <% end %>
+        <% if unanswered_ownership.positive? %>
+          <%= form.label :bulk_full do %>
+            <%= form.check_box :bulk_full %> <%= t("asset_zakats.bulk_full", count: unanswered_ownership) %>
+          <% end %>
+        <% end %>
+        <%= render DS::Button.new(text: t("asset_zakats.save_bulk"), type: :submit) %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <details class="rounded-xl border border-primary bg-container p-4">
+    <summary class="cursor-pointer font-medium"><%= t("asset_zakats.breakdown") %></summary>
+    <% {
+      confirmed_trade: contributions.size, exempt: exempt, pending: pending,
+      incomplete_hawl: @assessment.rows.count { |row| row.decision.status == :hawl_incomplete }
+    }.each do |key, count| %>
+      <div class="mt-2 grid gap-1 sm:grid-cols-3 sm:items-center">
+        <span><%= t("asset_zakats.metrics.#{key}") %></span>
+        <meter class="w-full" min="0" max="<%= [@assessment.rows.size, 1].max %>" value="<%= count %>" aria-label="<%= t("asset_zakats.metrics.#{key}") %>"></meter>
+        <span><%= count %></span>
+      </div>
+    <% end %>
+  </details>
+
+  <details class="rounded-xl border border-primary bg-container p-4">
+    <summary class="cursor-pointer font-medium"><%= t("asset_zakats.history") %></summary>
+    <% max_value = @history.map { |assessment| assessment.rows.filter_map(&:recorded_value).sum }.max %>
+    <p class="mt-2 text-sm text-secondary"><%= t("asset_zakats.history_hint") %></p>
+    <div id="asset-zakat-history" class="divide-y divide-primary">
+      <% @history.each do |assessment| %>
+        <% groups = assessment.history_values %>
+        <div class="space-y-2 py-3">
+          <time class="font-medium" datetime="<%= assessment.date.iso8601 %>"><%= l(assessment.date) %></time>
+          <% %i[observed carried reference].each do |kind| %>
+            <% rows = groups.fetch(kind, []) %>
+            <% next if rows.empty? %>
+            <% amount = rows.sum(&:recorded_value) %>
+            <% label = t("asset_zakats.history_kind.#{kind}") %>
+            <div class="grid gap-1 text-sm sm:grid-cols-3 sm:items-center">
+              <span><%= label %> · <%= rows.size %></span>
+              <meter class="w-full privacy-sensitive" min="0" max="<%= [max_value, 1].max %>" value="<%= [amount, 0].max %>" aria-label="<%= label %>"></meter>
+              <span class="privacy-sensitive"><%= format_money(Money.new(amount, assessment.currency)) %></span>
+            </div>
+          <% end %>
+          <% if (missing = groups.fetch(:missing, []).size).positive? %>
+            <p class="text-sm text-secondary"><%= t("asset_zakats.history_missing", count: missing) %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </details>
+
+  <% AssetZakat::ACCOUNT_TYPES.each do |type| %>
+    <section class="space-y-3">
+      <h2 class="text-lg font-semibold"><%= t("asset_zakats.groups.#{type}") %></h2>
+      <% rows = @assessment.rows.select { |row| row.account.accountable_type == type } %>
+      <% if rows.empty? %>
+        <p class="text-sm text-secondary"><%= t("asset_zakats.empty") %></p>
+      <% end %>
+      <% rows.each do |row| %>
+        <%= render "asset_zakats/asset", row: row, assessment: @assessment %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% evidence = @assessment.cash_evidence %>
+  <% if evidence.any? %>
+    <section class="space-y-2">
+      <h2 class="text-lg font-semibold"><%= t("asset_zakats.cash_evidence") %></h2>
+      <% evidence.each do |receipt| %>
+        <p class="text-sm text-secondary privacy-sensitive"><%= t("asset_zakats.receipt.#{receipt.kind}") %> · <%= l(receipt.date) %> · <%= format_money(Money.new(receipt.amount, receipt.currency)) %></p>
+      <% end %>
+    </section>
+  <% end %>
+
+  <details class="rounded-xl border border-primary bg-container p-4">
+    <summary class="cursor-pointer font-medium"><%= t("asset_zakats.references") %></summary>
+    <p class="my-2 text-sm text-secondary"><%= t("asset_zakats.rules") %></p>
+    <ul class="space-y-1">
+      <% {
+        rental: "https://iifa-aifi.org/ar/1560.html",
+        trade: "https://www.aliftaa.jo/research-fatwas/3712/Articles",
+        rent_income: "https://aliftaa.jo/QuestionPrint.aspx?QuestionId=570",
+        intention: "https://dorar.net/feqhia/2174/المبحث-الأول-نية-التجارة-عند-التملك",
+        debt: "https://dar-alifta.org/ar/fatwa/details/15928"
+      }.each do |key, url| %>
+        <li><%= render DS::Link.new(text: t("asset_zakats.sources.#{key}"), href: url, size: :sm) %></li>
+      <% end %>
+    </ul>
+  </details>
+</div>

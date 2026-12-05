@@ -1,0 +1,16 @@
+<div class="space-y-2 border-b border-primary py-3 last:border-b-0" data-controller="investment-zakat-editor">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="min-w-0">
+      <p class="text-sm font-medium text-primary"><%= label %></p>
+      <p class="text-sm text-secondary"><%= value %></p>
+    </div>
+    <%= render DS::Button.new(text: t("investment_zakats.show.edit"), icon: "pencil", variant: :outline, size: :sm,
+      aria: { label: t("investment_zakats.show.edit_answer", label: label) },
+      data: { investment_zakat_editor_target: "edit", action: "investment-zakat-editor#open" }) %>
+  </div>
+  <%= styled_form_with url: investment_zakat_path(date: @date), method: :patch, scope: :answers, html: { hidden: true },
+    class: "space-y-3", data: { turbo: false, investment_zakat_editor_target: "form" } do %>
+    <%= yield %>
+    <%= render "answer_actions", primary: t("investment_zakats.show.save_changes"), inline: true %>
+  <% end %>
+</div>

@@ -1,0 +1,53 @@
+<div class="grid min-w-0 gap-3 @md:grid-cols-2">
+  <%= render DS::Card.new(class: "min-w-0 gap-3") do %>
+    <h2 class="font-medium text-primary"><%= t(".breakdown") %></h2>
+    <% buckets = @assessment.breakdown %>
+    <% colors = { assessed: "var(--color-link)", non_zakatable: "var(--color-success)", awaiting: "var(--color-warning)" } %>
+    <% segments = buckets.filter_map { |key, amount| { id: key, name: t(".#{key}"), amount: amount.to_f, color: colors.fetch(key) } if amount.positive? } %>
+    <% if segments.any? %>
+      <div class="relative mx-auto h-40 w-full max-w-40" aria-hidden="true"
+        data-controller="donut-chart" data-donut-chart-segments-value="<%= segments.to_json %>">
+        <div class="absolute inset-0" data-donut-chart-target="chartContainer"></div>
+        <div class="hidden" data-donut-chart-target="contentContainer"><div data-donut-chart-target="defaultContent"></div></div>
+      </div>
+    <% end %>
+    <dl class="space-y-2 text-sm">
+      <% buckets.each do |key, amount| %>
+        <div class="flex flex-wrap justify-between gap-1">
+          <dt class="text-secondary"><%= t(".#{key}") %></dt>
+          <dd class="privacy-sensitive text-primary"><%= amount.positive? ? format_money(Money.new(amount, @assessment.currency)) : t(".none_known") %></dd>
+        </div>
+      <% end %>
+    </dl>
+    <p class="text-sm text-secondary"><%= t(".breakdown_note") %></p>
+  <% end %>
+
+  <%= render DS::Card.new(class: "min-w-0 gap-3") do %>
+    <h2 class="font-medium text-primary"><%= t(".trend") %></h2>
+    <p class="text-sm text-secondary"><%= t(".trend_note") %></p>
+    <% runs = @history.chunk { |snapshot| !snapshot.provisional_zakat.nil? }.filter_map { |known, dates| dates if known && dates.size > 1 } %>
+    <% if runs.empty? %>
+      <p class="text-sm text-secondary"><%= t(".more_dates") %></p>
+    <% end %>
+    <% runs.each do |dates| %>
+      <% series = Series.from_raw_values(dates.map { |snapshot| { date: snapshot.date, value: Money.new(snapshot.provisional_zakat, snapshot.currency) } }) %>
+      <div class="h-44 w-full min-w-0 privacy-sensitive" aria-hidden="true" data-controller="time-series-chart"
+        data-time-series-chart-data-value="<%= series.to_json %>"></div>
+    <% end %>
+    <dl class="space-y-2 text-sm">
+      <% @history.reverse_each do |snapshot| %>
+        <div class="flex flex-wrap justify-between gap-1">
+          <dt class="text-secondary"><%= l(snapshot.date) %></dt>
+          <dd class="privacy-sensitive text-primary">
+            <% if snapshot.provisional_zakat %>
+              <%= format_money(Money.new(snapshot.provisional_zakat, snapshot.currency)) %>
+              <%= t(snapshot.outstanding_count.positive? ? ".partial" : ".provisional") %>
+            <% else %>
+              <%= t(".incomplete") %>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+</div>

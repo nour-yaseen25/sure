@@ -1,0 +1,104 @@
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+<div class="@container min-w-0 space-y-6 pb-6">
+  <header class="space-y-2">
+    <%= render DS::Link.new(text: t(".portfolio"), href: portfolio_path) %>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary"><%= t(".intro") %></p>
+  </header>
+
+  <% if flash[:investment_zakat_error] %>
+    <%= render DS::Alert.new(message: flash[:investment_zakat_error], variant: :error, live: :alert) %>
+  <% elsif flash[:investment_zakat_saved] %>
+    <%= render DS::Alert.new(message: flash[:investment_zakat_saved], variant: :success, live: :status) %>
+  <% end %>
+  <% if flash[:investment_zakat_notice] %>
+    <%= render DS::Alert.new(message: flash[:investment_zakat_notice], variant: :info, live: :status) %>
+  <% end %>
+
+  <%= styled_form_with url: investment_zakat_path, method: :get, class: "flex flex-col gap-2 sm:flex-row sm:items-end" do |form| %>
+    <%= form.date_field :date, label: t(".date"), value: @date, max: Date.current, required: true %>
+    <%= render DS::Button.new(text: t(".assess"), type: "submit") %>
+  <% end %>
+
+  <dl id="investment-zakat-summary" class="grid grid-cols-2 gap-2 @lg:grid-cols-3">
+    <div class="rounded-xl bg-container p-4 shadow-border-xs">
+      <dt class="text-sm text-secondary"><%= t(".known_value") %></dt>
+      <dd class="privacy-sensitive break-words font-semibold text-primary"><%= @assessment.account_values.any? ? format_money(Money.new(@assessment.known_investment_value, @assessment.currency)) : t(".unavailable") %></dd>
+    </div>
+    <div class="rounded-xl bg-container p-4 shadow-border-xs">
+      <dt class="text-sm text-secondary"><%= t(".provisional") %></dt>
+      <dd class="privacy-sensitive break-words font-semibold text-primary"><%= @assessment.provisional_zakat ? format_money(Money.new(@assessment.provisional_zakat, @assessment.currency)) : t(".estimate_unavailable") %></dd>
+    </div>
+    <div class="col-span-2 rounded-xl bg-container p-4 shadow-border-xs @lg:col-span-1">
+      <dt class="text-sm text-secondary"><%= t(".payable") %></dt>
+      <dd class="text-primary"><%= t(".pending_shared") %></dd>
+      <dd class="mt-1 text-sm text-secondary"><%= t(".outstanding") %> · <%= @assessment.outstanding_count %></dd>
+    </div>
+  </dl>
+
+  <%= render "questions" %>
+
+  <% groups = @assessment.review_groups %>
+  <% if %i[sync evidence unavailable cash].any? { |group| groups.fetch(group, 0).positive? } %>
+    <%= render DS::Disclosure.new(title: t(".system_followup")) do %>
+      <ul class="list-disc space-y-2 pl-5 text-sm text-secondary">
+        <% %i[sync evidence unavailable cash].each do |group| %>
+          <% if groups.fetch(group, 0).positive? %>
+            <li><%= t(".action_#{group}", count: groups.fetch(group)) %></li>
+          <% end %>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+
+  <section aria-labelledby="zakat-investments" class="space-y-4">
+    <h2 id="zakat-investments" class="text-lg font-semibold text-primary"><%= t(".positions") %></h2>
+    <% rows_by_account = @assessment.rows.group_by(&:account) %>
+    <% evidence_counts = @assessment.rows.map(&:evidence_key).tally %>
+    <% cash_by_account = @assessment.cash_contributions.group_by(&:account_id) %>
+    <div class="grid items-start gap-4 @3xl:grid-cols-2">
+      <% @assessment.accounts.each do |account| %>
+        <section class="space-y-2">
+          <h3 class="text-sm font-medium text-primary"><%= account.name %></h3>
+          <% rows = rows_by_account.fetch(account, []) %>
+          <% cash = cash_by_account.fetch(account.id, []) %>
+          <div class="grid gap-2">
+            <%= render partial: "investment_card", collection: rows, as: :row, locals: { evidence_counts: evidence_counts } %>
+            <% cash.each do |entry| %>
+              <div class="space-y-1 rounded-xl border border-primary bg-container p-3">
+                <%= render DS::Pill.new(label: t(".card_status.not_due"), tone: :neutral, marker: false) %>
+                <p class="privacy-sensitive text-sm text-secondary"><%= t(".cash", amount: format_money(Money.new(entry.amount, entry.currency))) %></p>
+              </div>
+            <% end %>
+            <% if rows.empty? && cash.empty? %>
+              <p class="text-sm text-secondary"><%= t(".empty_investment_account") %></p>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  </section>
+
+  <%= render "charts" %>
+
+  <%= render DS::Disclosure.new(title: t(".data_sources")) do %>
+    <p class="text-sm text-secondary"><%= t(".data_sources_help") %></p>
+  <% end %>
+  <%= render DS::Disclosure.new(title: t(".compare_title")) do %>
+    <p class="text-sm text-secondary"><%= t(".compare", date: l(@date)) %></p>
+  <% end %>
+
+  <%= render DS::Disclosure.new(title: t(".references")) do %>
+    <%= render DS::Pill.new(label: t(".shafii")) %>
+    <ul class="space-y-1 text-sm">
+      <li><%= render DS::Link.new(text: t(".iifa"), href: "https://iifa-aifi.org/en/33247.html") %></li>
+      <li><%= render DS::Link.new(text: t(".iifa_income"), href: "https://iifa-aifi.org/ar/2093.html") %></li>
+      <li><%= render DS::Link.new(text: t(".jordan"), href: "https://www.aliftaa.jo/fatwa/3279") %></li>
+      <li><%= render DS::Link.new(text: t(".iifa_restricted"), href: "https://iifa-aifi.org/ar/2171.html") %></li>
+      <li><%= render DS::Link.new(text: t(".shafii_hawl"), href: "https://www.islamweb.net/amp/ar/fatwa/7609/") %></li>
+      <li><%= render DS::Link.new(text: t(".nzf"), href: "https://nzf.org.uk/knowledge/zakat-on-stocks-and-shares/") %></li>
+    </ul>
+  <% end %>
+</div>

@@ -1,0 +1,124 @@
+en:
+  asset_zakats:
+    title: "Property & Vehicle Zakat"
+    method: "Shafi‘i preview. Estimates depend on the combined wealth reaching Nisab at the end of the lunar year."
+    date: Assessment date
+    open: View assessment
+    save: Save answers
+    saved: Answers saved for this date.
+    invalid: Check the dates, ownership percentage, appraisal, and transaction IDs.
+    history: Recorded value by assessment date
+    breakdown: Assessment breakdown
+    bulk_heading: Answer for several assets
+    bulk_hint: Bulk answers fill blanks on this date. Open an asset below to set an exception.
+    bulk_purpose:
+      one: "Default purpose (1 unanswered)"
+      other: "Default purpose (%{count} unanswered)"
+    bulk_full:
+      one: Confirm full ownership for 1 unanswered asset
+      other: "Confirm full ownership for %{count} unanswered assets"
+    save_bulk: Save bulk answers
+    saved_for_date: Answers saved for this date
+    unanswered: Unanswered
+    saved_share: "%{percent}% owned"
+    history_hint: Each bar shows amounts with the same source. Missing values have no bar.
+    history_kind:
+      observed: Dated observations
+      carried: Carried-forward observations
+      reference: Opening or undated values
+    history_missing:
+      one: No recorded value for 1 asset
+      other: "No recorded value for %{count} assets"
+    stale:
+      one: The latest observation is 1 day old. A valuation for this assessment date is needed for trade.
+      other: "The latest observation is %{count} days old. A valuation for this assessment date is needed for trade."
+    purpose: Original acquisition purpose
+    ownership: "Your ownership share (%)"
+    acquisition: How did you acquire it?
+    trade_state: What happened to the trade asset by this date?
+    hawl: Confirmed lunar year completion date
+    hawl_hint: "Use the applicable lunar anniversary. If earlier qualifying trading capital funded the purchase, use the anniversary that carries over."
+    confirm_market: Confirm this recorded value reflects fair market value on the assessment date
+    appraisal: "Assessment-date appraisal (%{currency})"
+    as_is: "Use the property's value in its condition on this date. For a building under construction, use its unfinished value."
+    edit: Edit saved answers
+    answer: Answer assessment questions
+    valuation_details: Valuation evidence
+    opening: "Opening record %{value} · %{date}. Confirm the actual acquisition date separately."
+    references: Calculation rules and Islamic references
+    rules: "Qualifying trade assets contribute fair market value × your ownership share. The provisional estimate is 2.5% of that amount. The calculation uses gross value before loans or mortgages."
+    crops: Agricultural produce requires its own assessment.
+    cash_evidence: Receipts for the Cash assessment
+    rent_entry: "Confirmed rent entry IDs (comma separated)"
+    receipt_evidence: Add rent or sale receipts
+    sale_entry: "Confirmed sale entry IDs (comma separated)"
+    contribution: "Assessable value %{wealth} · Potential contribution %{potential}"
+    asset_zero: "Asset contribution %{amount}"
+    age:
+      one: 1 day before assessment
+      other: "%{count} days before assessment"
+    updated: "Updated %{time}"
+    carried: Carried forward for display
+    fx: "FX %{rate} %{from} → %{to} · %{date}"
+    fx_missing: Exact-date exchange rate needed.
+    empty: No accessible accounts of this type.
+    no_data: No recorded value
+    no_estimate: Awaiting assessment
+    groups:
+      Property: Properties
+      Vehicle: Vehicles
+    metrics:
+      recorded: Known recorded value
+      wealth: Assessed trade wealth
+      potential: Potential contribution
+      exempt: Confirmed exempt
+      pending: Missing information
+      confirmed_trade: Trade assets with estimates
+      incomplete_hawl: Lunar year incomplete
+    purposes:
+      personal: Personal use
+      rental: Rental income
+      business: Business operations
+      resale: Resale
+    acquisitions:
+      exchange: Purchase or qualifying exchange
+      gift: Gift
+      inheritance: Inheritance
+    trade_states:
+      held: Held for resale through this date
+      changed: Changed to personal, rental or business use
+      sold: Sold on or before this date
+    status:
+      unsupported_profile: This jurisprudential profile needs a separate assessment.
+      purpose_required: Confirm why you originally acquired this asset.
+      personal: Personal-use asset is exempt.
+      rental: Rental asset is exempt. Its receipts can be assessed with Cash.
+      business: Operational business asset is exempt.
+      acquisition_required: Confirm how you acquired this asset.
+      non_exchange: A gift or inheritance is exempt from trade-goods Zakat.
+      trade_state_required: Confirm whether this asset remained held for resale.
+      changed: Changing this trade asset to own use ended its trade treatment.
+      sold: Sold asset. Review the proceeds with Cash.
+      hawl_required: Confirm the applicable lunar year completion date.
+      hawl_incomplete: The applicable lunar year was incomplete on this date.
+      ownership_required: Confirm your beneficial ownership percentage.
+      valuation_required: Confirm a dated market value or enter a dated appraisal. Foreign values also require an exact-date exchange rate.
+      provisional: Held for resale through a qualifying exchange, with Hawl completed. Awaiting combined Nisab check.
+    observations:
+      purchase_anchor: Recorded opening value
+      provider_estimate: Provider estimate
+      tax_assessment: County tax-roll value
+      estimate_or_tax_assessment: Provider estimate or tax-roll value
+      valuation: Recorded valuation
+      calculated_balance: Calculated balance without a market observation
+      balance: Current balance without an observation date
+      appraisal: Appraisal supplied for this assessment
+    receipt:
+      rent: Rental receipt
+      sale: Sale receipt
+    sources:
+      rental: IIFA Resolution 2 (2/2)
+      trade: Jordan Iftaa Fatwa 3712
+      rent_income: Jordan Iftaa Fatwa 570
+      intention: Trade intention at acquisition
+      debt: Egyptian Dar Al-Ifta Fatwa 5341

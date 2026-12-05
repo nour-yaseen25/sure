@@ -1,0 +1,66 @@
+<% record = @answers.dig("reported_evidence", row.evidence_key) || {} %>
+<% equity = InvestmentZakat::ReportedEvidence::EQUITY.include?(row.category.to_s) %>
+<%= render DS::Disclosure.new(title: t(".title")) do %>
+  <%= styled_form_with url: investment_zakat_path(date: @date), method: :patch, scope: :reported_evidence, namespace: "evidence_#{row.evidence_key.tr(':', '_')}",
+    class: "space-y-3", data: { turbo: false, controller: "investment-zakat-evidence" } do |form| %>
+    <%= form.hidden_field :key, value: row.evidence_key, id: nil %>
+    <p class="text-sm text-secondary"><%= t(".help", date: l(@date), currency: row.account.currency) %></p>
+    <% if equity %>
+      <%= form.select :company_payment, %w[unpaid fully_paid partial].map { |value| [t(".payment.#{value}"), value] },
+        { label: t(".payment_label"), include_blank: t(".unknown"), selected: record["company_payment"] },
+        data: { investment_zakat_evidence_target: "payment", action: "change->investment-zakat-evidence#refresh" } %>
+    <% end %>
+    <%= tag.div class: "space-y-3", hidden: record["company_payment"] == "fully_paid",
+      data: { investment_zakat_evidence_target: "basis" } do %>
+      <% if equity %>
+        <% if row.category == :equity_fund %>
+          <label class="flex gap-2 text-sm text-primary">
+            <%= form.check_box :composition_verified, checked: record["equity_composition_verified"] == true, id: nil %><%= t(".equity_fund_verified") %>
+          </label>
+          <%= form.select :purpose, %w[trading long_term].map { |purpose| [t("investment_zakats.show.purposes.#{purpose}"), purpose] },
+            { label: t("investment_zakats.show.purpose"), include_blank: t(".unknown"), selected: record["purpose"] },
+            data: { investment_zakat_evidence_target: "purpose", action: "change->investment-zakat-evidence#refresh" } %>
+        <% end %>
+        <% if row.category == :equity_fund || @answers.dig("purposes", row.evidence_key) == "long_term" %>
+          <%= tag.div class: "space-y-2", hidden: record["purpose"] == "trading",
+            data: { investment_zakat_evidence_target: "assets" } do %>
+            <%= form.number_field :zakatable_assets, label: t(".assets"), value: record["zakatable_assets"], min: 0, step: "any" %>
+            <label class="flex gap-2 text-sm text-primary">
+            <%= form.check_box :no_zakatable_assets, checked: record["no_zakatable_assets"] == true, id: nil %><%= t(".no_assets") %>
+            </label>
+          <% end %>
+        <% end %>
+      <% else %>
+        <% if row.category == :bond_fund %>
+          <label class="flex gap-2 text-sm text-primary">
+            <%= form.check_box :composition_verified, checked: record["bond_fund_composition_verified"] == true, id: nil %><%= t(".bond_fund_verified") %>
+          </label>
+        <% end %>
+        <%= form.number_field :principal, label: t(".principal"), value: record["principal"], min: 0, step: "any" %>
+        <% if row.category == :bond && row.holding&.known_cost_basis&.positive? %>
+          <label class="flex gap-2 text-sm text-primary">
+            <%= form.check_box :use_stored_cost, checked: record["use_stored_cost"] == true, id: nil %>
+            <%= t(".stored_cost", value: format_money(Money.new(row.holding.qty * row.holding.known_cost_basis, row.holding.currency))) %>
+          </label>
+        <% end %>
+        <% if row.category == :deposit %>
+          <%= form.number_field :permissible_returns, label: t(".returns"), value: record["permissible_returns"], min: 0, step: "any" %>
+        <% end %>
+        <label class="flex gap-2 text-sm text-primary">
+          <%= form.check_box :recoverable, checked: record["recoverable"] == true, id: nil %><%= t(".recoverable") %>
+        </label>
+        <% unless row.holding %>
+          <label class="flex gap-2 text-sm text-primary">
+            <%= form.check_box :wrapper_verified, checked: record["wrapper_verified"] == true, id: nil %><%= t(".wrapper_verified") %>
+          </label>
+        <% end %>
+      <% end %>
+      <%= form.date_field :hawl_due_on, label: t(".hawl"), value: record["hawl_due_on"] %>
+      <label class="flex items-start gap-2 text-sm text-primary">
+        <%= form.check_box :hawl_met, checked: record["hawl_met"] == true, id: nil %><%= t(".hawl_met") %>
+      </label>
+    <% end %>
+    <%= form.text_field :source, label: t(".source"), value: record["source"], maxlength: 160 %>
+    <%= render "answer_actions", primary: t(".save"), inline: false %>
+  <% end %>
+<% end %>

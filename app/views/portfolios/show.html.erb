@@ -8,6 +8,8 @@
       <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
     </div>
     <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    <div class="mt-3"><%= render DS::Link.new(text: t("investment_zakats.show.title"), href: investment_zakat_path) %></div>
+    <div class="mt-3"><%= render DS::Link.new(text: t("asset_zakats.title"), href: asset_zakat_path) %></div>
   </header>
 
   <% if @empty %>

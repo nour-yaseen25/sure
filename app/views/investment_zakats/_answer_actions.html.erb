@@ -1,0 +1,10 @@
+<div class="flex flex-wrap gap-2">
+  <%= render DS::Button.new(text: primary, type: "submit", size: :sm) %>
+  <% if inline %>
+    <%= render DS::Button.new(text: t("investment_zakats.show.cancel"), variant: :outline, size: :sm,
+      data: { action: "investment-zakat-editor#cancel" }) %>
+  <% else %>
+    <%= render DS::Link.new(text: t("investment_zakats.show.cancel"), href: investment_zakat_path(date: @date),
+      variant: :outline, size: :sm, data: { turbo: false }) %>
+  <% end %>
+</div>
