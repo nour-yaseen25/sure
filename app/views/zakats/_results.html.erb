@@ -1,0 +1,47 @@
+  <% if @form.errors.empty? %>
+    <%= render "market_data" %>
+    <section class="space-y-4" aria-labelledby="zakat-result-heading" aria-live="polite">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="zakat-result-heading" class="text-lg font-medium text-primary"><%= t("zakat.result") %></h2>
+        <%= render DS::Pill.new(label: t(@assessment.complete? ? "zakat.ready" : "zakat.incomplete"), marker: false, tone: @assessment.complete? ? :info : :warning) %>
+      </div>
+      <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
+        <%= render partial: "metric", locals: { label: t("zakat.confirmed_cash"), value: zakat_money(@assessment.total), hint: t("zakat.partial_total") } %>
+        <%= render partial: "metric", locals: { label: t("zakat.nisab"), value: zakat_money(@assessment.nisab), hint: t("zakat.nisab_hint") } %>
+        <%= render partial: "metric", locals: { label: t("zakat.estimate"), value: zakat_money(@assessment.estimate), hint: t(@assessment.below_nisab? ? "zakat.below_hint" : "zakat.estimate_hint") } %>
+      </div>
+      <% @assessment.issues.each do |issue| %>
+        <%= render DS::Alert.new(message: t("zakat.issues.#{issue}"), variant: :warning) %>
+      <% end %>
+      <%= render DS::Table.new(rows: @assessment.rows, label: t("zakat.breakdown")) do |table| %>
+        <% table.with_column(t("zakat.account")) { |row| row.account.name } %>
+        <% table.with_column(t("zakat.balance"), numeric: true, class: "privacy-sensitive") { |row| row.balance.nil? ? "—" : Money.new(row.balance, row.account.currency).format } %>
+        <% table.with_column(t("zakat.balance_date")) { |row| row.balance_date ? l(row.balance_date) : "—" } %>
+        <% table.with_column(t("zakat.owned"), numeric: true, class: "privacy-sensitive") { |row| row.owned.nil? ? "—" : Money.new(row.owned, row.account.currency).format } %>
+        <% table.with_column(t("zakat.converted"), numeric: true, class: "privacy-sensitive") { |row| zakat_money(row.conversion&.amount) } %>
+        <% table.with_column(t("zakat.fx")) do |row| %>
+          <% if row.conversion %>
+            <p class="text-xs text-secondary"><%= (row.conversion.rate ? row.conversion.rate.to_s("F") : "—") %> · <%= l(row.conversion.date) %></p>
+            <p class="text-xs text-secondary"><%= t("zakat.rate_sources.#{row.conversion.source}") %></p>
+            <% if row.conversion.provider %><p class="text-xs text-secondary"><%= row.conversion.provider %> · <%= t("zakat.market.methods.#{row.conversion.method}") %></p><% end %>
+            <% if row.conversion.retrieved_at %><p class="text-xs text-secondary"><%= l(Time.iso8601(row.conversion.retrieved_at), format: :long) %></p><% elsif row.conversion.provider %><p class="text-xs text-secondary"><%= t("zakat.market.stored_timestamp") %></p><% end %>
+          <% else %>—<% end %>
+        <% end %>
+        <% table.with_column(t("zakat.status")) do |row| %>
+          <%= render DS::Pill.new(label: t("zakat.statuses.#{row.status}"), marker: false, tone: row.status == :review ? :warning : :neutral) %>
+          <% if row.status == :review %><p class="text-xs text-secondary mt-1"><%= t("zakat.review_reasons.#{row.reason}") %></p><% end %>
+        <% end %>
+      <% end %>
+      <% if @assessment.gold_quote %>
+        <%= render DS::Card.new do %>
+          <h3 class="text-sm font-medium text-primary"><%= t("zakat.gold_details") %></h3>
+          <p class="text-sm text-secondary mt-2">
+            <%= Money.new(@assessment.gold_quote.price_per_gram, @assessment.gold_quote.currency).format %>
+            / <%= t("zakat.gram") %> · <%= l(@assessment.gold_quote.date) %>
+          </p>
+          <p class="text-sm text-secondary break-words"><%= @assessment.gold_quote.source %></p>
+          <p class="text-xs text-secondary mt-2"><%= t("zakat.quote_kinds.#{@assessment.gold_quote.kind}") %></p>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>

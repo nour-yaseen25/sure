@@ -2,6 +2,7 @@ require "sidekiq/web"
 require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
+  resource :zakat, only: %i[show create], controller: "zakats"
   # Routes an account provider on the provider kit serves through ProviderItemsController.
   concern :provider_items do
     collection do

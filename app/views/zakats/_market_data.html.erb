@@ -1,0 +1,47 @@
+<%= render DS::Card.new do %>
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-lg font-medium text-primary"><%= t("zakat.market.title") %></h2>
+      <%= render DS::Pill.new(label: @form.currency, marker: false, tone: :neutral) %>
+    </div>
+    <p class="text-xs text-secondary"><%= t("zakat.market.assessment_date", date: l(@form.assessment_date)) %></p>
+    <% if @form.gold_mode == "manual" %>
+      <%= render DS::Alert.new(message: t("zakat.market.manual_notice"), variant: :warning) %>
+    <% elsif @gold_result %>
+      <% unless @gold_result.status == :ready %>
+        <%= render DS::Alert.new(message: t("zakat.market.errors.#{@gold_result.error || @gold_result.status}"), variant: :warning, live: :status) %>
+      <% end %>
+      <% if @gold_result.data %>
+        <% data = @gold_result.data %>
+        <dl class="grid grid-cols-1 @lg:grid-cols-2 gap-4 text-sm">
+          <div><dt class="text-secondary"><%= t("zakat.market.per_gram") %></dt><dd class="text-primary font-medium"><%= Money.new(BigDecimal(data.fetch("price_per_gram")), data.fetch("currency")).format %></dd></div>
+          <div><dt class="text-secondary"><%= t("zakat.market.provider") %></dt><dd class="text-primary"><%= data.fetch("provider") %></dd></div>
+          <div><dt class="text-secondary"><%= t("zakat.quote_date") %></dt><dd class="text-primary"><%= l(Date.iso8601(data.fetch("date"))) %></dd></div>
+          <div><dt class="text-secondary"><%= t("zakat.market.updated") %></dt><dd class="text-primary"><%= l(Time.iso8601(data.fetch("retrieved_at")), format: :long) %></dd></div>
+          <div><dt class="text-secondary"><%= t("zakat.market.freshness") %></dt><dd class="text-primary"><%= t("zakat.market.freshness_labels.#{@gold_result.status == :ready ? ((data["quoted_at"] ? Time.iso8601(data["quoted_at"]).in_time_zone.to_date : Date.iso8601(data.fetch("date"))) == @form.assessment_date ? "dated" : "prior") : "stale"}") %></dd></div>
+          <% if data["quoted_at"] %>
+            <div><dt class="text-secondary"><%= t("zakat.market.observed") %></dt><dd class="text-primary"><%= l(Time.iso8601(data["quoted_at"]), format: :long) %></dd></div>
+          <% end %>
+        </dl>
+        <% if @assessment.gold_conversion %>
+          <p class="text-sm text-secondary"><%= t("zakat.market.reporting_gram", amount: zakat_money(@assessment.gold_conversion.amount)) %></p>
+        <% end %>
+      <% end %>
+    <% end %>
+    <% zakat_fx_results.each do |item| %>
+      <div class="border-t border-primary pt-3 text-sm space-y-1">
+        <p class="font-medium text-primary"><%= item[:from] %> → <%= item[:to] %></p>
+        <% if item[:result].data %>
+          <% data = item[:result].data %>
+          <p class="text-secondary"><%= data.fetch("rate") %> · <%= l(Date.iso8601(data.fetch("date"))) %> · <%= data.fetch("provider") %></p>
+          <p class="text-xs text-secondary"><%= t("zakat.market.updated") %>: <%= l(Time.iso8601(data.fetch("retrieved_at")), format: :long) %></p>
+          <p class="text-xs text-secondary"><%= t("zakat.market.freshness_labels.#{item[:result].status == :ready ? "reference" : "stale"}") %></p>
+        <% end %>
+        <% unless item[:result].status == :ready %>
+          <p class="text-xs text-secondary"><%= t("zakat.market.errors.#{item[:result].error || item[:result].status}") %></p>
+        <% end %>
+      </div>
+    <% end %>
+    <p class="text-xs text-secondary"><%= t("zakat.market.convention") %></p>
+  </div>
+<% end %>

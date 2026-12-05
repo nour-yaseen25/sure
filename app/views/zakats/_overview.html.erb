@@ -1,0 +1,67 @@
+<%= turbo_frame_tag "zakat-results" do %>
+  <% if @form.errors.empty? %>
+    <div class="space-y-4" aria-live="polite">
+      <div class="grid grid-cols-1 @md:grid-cols-3 gap-3">
+        <%= render "metric", label: t("zakat.ui.eligible_cash"), value: zakat_money(@assessment.rows.any? { |r| r.status == :included } || (@assessment.rows.any? && @assessment.rows.all? { |r| r.status == :excluded }) ? @assessment.total : nil), hint: t(@assessment.rows.any? { |r| r.status == :review } ? "zakat.partial_total" : "zakat.ui.cash_hint") %>
+        <%= render "metric", label: t("zakat.ui.current_nisab"), value: zakat_money(@assessment.nisab), hint: t(@assessment.nisab ? "zakat.nisab_hint" : "zakat.ui.market_pending") %>
+        <%= render "metric", label: t("zakat.ui.estimated_zakat"), value: zakat_money(@assessment.estimate), hint: t(@hawl.completed? ? "zakat.ui.completed_estimate" : "zakat.ui.waiting_hawl") %>
+      </div>
+
+      <%= render DS::Card.new do %>
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <h2 class="text-lg font-medium text-primary"><%= t("zakat.ui.hawl_journey") %></h2>
+          <%= icon("calendar-days") %>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center gap-5">
+          <% if @hawl.progress %>
+            <%= render DS::ProgressRing.new(percent: @hawl.progress, size: 112, stroke_width: 8, tone: :success, label: t("zakat.ui.hawl_progress")) %>
+          <% else %>
+            <%= render DS::FilledIcon.new(icon: "calendar-days") %>
+          <% end %>
+          <div class="space-y-2 flex-1">
+            <%= render DS::Pill.new(label: t("zakat.hawl_statuses.#{@hawl.status}"), marker: false, tone: @hawl.completed? ? :success : :warning) %>
+            <% if @hawl.progress %>
+              <p class="text-xl font-semibold text-primary"><%= t("zakat.ui.days_left", count: @hawl.remaining_days) %></p>
+              <p class="text-sm text-secondary"><%= t("zakat.ui.observed_start", date: l(@hawl.start_date)) %></p>
+            <% else %>
+              <p class="text-sm text-secondary"><%= t("zakat.hawl_reasons.#{@hawl.reason || (@hawl.status.in?([:below_nisab, :interrupted, :not_started]) ? @hawl.status : :daily_evidence)}") %></p>
+            <% end %>
+          </div>
+        </div>
+        <% if @hawl.progress %>
+          <dl class="grid grid-cols-1 @lg:grid-cols-3 gap-4 border-t border-primary mt-5 pt-4 text-sm">
+            <div><dt class="text-secondary"><%= t("zakat.ui.start") %></dt><dd class="text-primary mt-1"><%= l(@hawl.start_date) %><br><%= Zakat::HijriCalendar.format(@hawl.start_date) %></dd></div>
+            <div><dt class="text-secondary"><%= t("zakat.ui.expected") %></dt><dd class="text-primary mt-1"><%= l(@hawl.completion_date) %><br><%= Zakat::HijriCalendar.format(@hawl.completion_date) %></dd></div>
+            <div><dt class="text-secondary"><%= t("zakat.ui.elapsed") %></dt><dd class="text-primary mt-1"><%= t("zakat.ui.days", count: @hawl.elapsed_days) %></dd></div>
+          </dl>
+        <% end %>
+        <% if @hawl.interruptions&.any? %>
+          <p class="text-sm text-warning mt-4"><%= t("zakat.ui.interruptions", dates: @hawl.interruptions.first(5).map { |date| l(date) }.join(" · ")) %></p>
+        <% end %>
+        <% if @hawl.missing.to_i.positive? %>
+          <p class="text-sm text-secondary mt-4"><%= t("zakat.ui.missing_days", count: @hawl.missing) %></p>
+        <% end %>
+        <p class="text-xs text-secondary border-t border-primary mt-4 pt-4"><%= t("zakat.ui.calendar_note") %></p>
+      <% end %>
+
+      <%= render DS::Card.new do %>
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-lg font-medium text-primary"><%= t("zakat.ui.nisab_progress") %></h2>
+          <% if zakat_nisab_percent %>
+            <%= render DS::Pill.new(label: t(@assessment.total >= @assessment.nisab ? "zakat.ui.above" : "zakat.ui.below"), marker: false, tone: @assessment.total >= @assessment.nisab ? :success : :neutral) %>
+          <% end %>
+        </div>
+        <% if zakat_nisab_percent %>
+          <p class="text-xl font-semibold text-primary privacy-sensitive mt-3"><%= zakat_money(@assessment.total) %></p>
+          <div class="h-3 rounded-full bg-surface-inset mt-3 overflow-hidden" role="progressbar" aria-label="<%= t("zakat.ui.nisab_progress") %>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= zakat_nisab_percent %>">
+            <div class="h-full rounded-full bg-success" style="width: <%= zakat_nisab_percent %>%"></div>
+          </div>
+          <p class="text-sm text-secondary mt-3"><%= t("zakat.ui.threshold", amount: zakat_money(@assessment.nisab)) %></p>
+          <% if @assessment.total < @assessment.nisab %><p class="text-xs text-secondary mt-2"><%= t("zakat.below_hint") %></p><% end %>
+        <% else %>
+          <p class="text-sm text-secondary mt-3"><%= t("zakat.ui.nisab_unknown") %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

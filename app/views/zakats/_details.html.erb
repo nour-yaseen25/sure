@@ -1,0 +1,34 @@
+<%= turbo_frame_tag "zakat-details" do %>
+  <% if @form.errors.empty? %>
+    <div class="space-y-4">
+      <%= render DS::Card.new do %>
+        <%= render DS::Disclosure.new(title: t("zakat.ui.breakdown"), align: :left, **zakat_disclosure_options("breakdown")) do %>
+          <%= render DS::Table.new(rows: @assessment.rows, inset: true, label: t("zakat.breakdown")) do |table| %>
+            <% table.with_column(t("zakat.account")) { |row| row.account.name } %>
+            <% table.with_column(t("zakat.balance"), numeric: true, class: "privacy-sensitive") { |row| row.balance.nil? ? "—" : Money.new(row.balance, row.account.currency).format } %>
+            <% table.with_column(t("zakat.ownership"), numeric: true) { |row| row.percentage ? number_to_percentage(row.percentage, precision: 2, strip_insignificant_zeros: true) : "—" } %>
+            <% table.with_column(t("zakat.owned"), numeric: true, class: "privacy-sensitive") { |row| row.owned.nil? ? "—" : Money.new(row.owned, row.account.currency).format } %>
+            <% table.with_column(t("zakat.converted"), numeric: true, class: "privacy-sensitive") { |row| zakat_money(row.conversion&.amount) } %>
+            <% table.with_column(t("zakat.status")) do |row| %>
+              <%= render DS::Pill.new(label: t("zakat.statuses.#{row.status}"), marker: false, tone: row.status == :review ? :warning : :neutral) %>
+              <% if row.status == :review %><p class="text-xs text-secondary mt-1"><%= t("zakat.review_reasons.#{row.reason}") %></p><% end %>
+            <% end %>
+          <% end %>
+          <p class="text-xs text-secondary mt-3"><%= t("zakat.formula") %></p>
+        <% end %>
+      <% end %>
+      <%= render DS::Card.new do %>
+        <%= render DS::Disclosure.new(title: t("zakat.ui.market_data"), align: :left, **zakat_disclosure_options("market")) do %>
+          <%= render "market_data" %>
+          <% @assessment.rows.select { |row| row.conversion }.each do |row| %>
+            <div class="border-t border-primary pt-3 mt-3 text-xs text-secondary">
+              <p><%= row.account.currency %> → <%= @form.currency %> · <%= row.conversion.rate&.to_s("F") || "—" %> · <%= l(row.conversion.date) %></p>
+              <p><%= t("zakat.rate_sources.#{row.conversion.source}") %> <%= row.conversion.provider %></p>
+              <% if row.conversion.retrieved_at %><p><%= l(Time.iso8601(row.conversion.retrieved_at), format: :long) %></p><% end %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -1,0 +1,80 @@
+class ZakatsController < ApplicationController
+  skip_before_action :sync_family
+  before_action :require_non_guest!, only: :create
+
+  def show
+    settings = Current.user.preferences&.fetch("cash_zakat_v1", {}) || {}
+    @form = automatic_form(settings.compact)
+    # A previous custom start date cannot confirm the newly automatic period.
+    @form.history_confirmed = false if settings["history_start_date"].present?
+    prepare_assessment
+    respond_to do |format|
+      format.html
+      format.turbo_stream
+    end
+  end
+
+  def create
+    @form = automatic_form(assessment_params)
+    allowed_ids = Current.user.accessible_accounts.historical.where(accountable_type: "Depository").pluck(:id)
+    submitted_ids = (@form.ownership.is_a?(Hash) ? @form.ownership.keys : []) |
+      (@form.eligibility.is_a?(Hash) ? @form.eligibility.keys : [])
+    saved = Current.user.preferences&.fetch("cash_zakat_v1", {}) || {}
+    scope_keys = %w[assessment_date ownership eligibility]
+    if saved["history_confirmed"] && scope_keys.any? { |key| saved[key] != @form.settings[key] }
+      @form.history_confirmed = false
+    end
+    @form.valid?
+    @form.errors.add(:base, t("zakat.errors.choices")) if (submitted_ids - allowed_ids).any?
+
+    if @form.errors.empty?
+      Current.user.with_locked_preferences { |prefs| prefs["cash_zakat_v1"] = @form.settings }
+    end
+    prepare_assessment
+    render :show, status: @form.errors.empty? ? :ok : :unprocessable_entity
+  end
+
+  private
+    def assessment_params
+      params.require(:zakat).permit(:assessment_date, :currency, :history_confirmed, ownership: {}, eligibility: {}).to_h
+    end
+
+    def automatic_form(attributes)
+      # Legacy overrides and submitted hidden fields never enter the normal flow.
+      choices = attributes.slice("assessment_date", "currency", "ownership", "eligibility", "history_confirmed")
+      Zakat::AssessmentForm.new(choices.merge("currency" => choices["currency"].presence || Current.family.currency))
+    end
+
+    def prepare_assessment
+      @market_data = Zakat::MarketData.new
+      quote = nil
+      if @form.errors.empty? && @form.valid?
+        if @form.gold_mode == "manual"
+          quote = Zakat::GoldQuote.manual(@form)
+        else
+          @gold_result = @market_data.gold(date: @form.assessment_date, currency: @form.currency)
+          # A rejected quote currency can still use a USD gold quote and the
+          # existing authorized assessment's FX conversion, with its own quota.
+          if @gold_result.error == :unsupported_currency && @form.currency != "USD"
+            @gold_result = @market_data.gold(date: @form.assessment_date, currency: "USD")
+          end
+          if @gold_result.status == :ready
+            data = @gold_result.data
+            quote = Zakat::GoldQuote::Quote.new(price_per_gram: BigDecimal(data.fetch("price_per_gram")),
+              currency: data.fetch("currency"), date: data["quoted_at"] ? Time.iso8601(data["quoted_at"]).in_time_zone.to_date : Date.iso8601(data.fetch("date")),
+              source: data.fetch("source"), retrieved_at: Time.iso8601(data.fetch("retrieved_at")), kind: :provider)
+          end
+        end
+      end
+      @assessment = Zakat::CashAssessment.new(user: Current.user, form: @form, gold_quote: quote, market_data: @market_data)
+      @assessment.calculate if @form.errors.empty? && @form.valid?
+      @hawl = if @form.errors.empty?
+        Zakat::HawlEvidence.new(user: Current.user, form: @form, assessment: @assessment).call
+      else
+        Zakat::HawlTracker::Result.new(status: :review, reason: :accounts, interruptions: [], missing: 0)
+      end
+      @assessment.apply_hawl(@hawl)
+      @accounts = Current.user.accessible_accounts.historical.where(accountable_type: "Depository").order(:name)
+      @breadcrumbs = [ [ t("zakat.title"), nil ] ]
+    end
+end
