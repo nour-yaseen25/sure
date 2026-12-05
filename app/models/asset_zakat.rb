@@ -11,9 +11,14 @@ module AssetZakat
     end
   end
 
-  # Hawl evidence is a confirmed lunar anniversary, including continuity
-  # with qualifying capital where applicable. Ledger anchor dates cannot
-  # establish this. Nisab is evaluated by the future owner-level aggregator.
+  # Keep previously confirmed anniversaries for existing assessments.
+  def self.hawl_due_on(answer, date:)
+    start = parse_date(answer["hawl_started_on"])
+    return Zakat::HijriCalendar.anniversary(start) if start && start <= date && start >= Entry.min_supported_date
+
+    parse_date(answer["hawl_due_on"]) unless start
+  end
+
   def self.decide(answer, date:, market_value:, profile: "shafii")
     return Decision.new(:unsupported_profile, nil) unless profile == "shafii"
     purpose = answer["purpose"]
@@ -28,7 +33,7 @@ module AssetZakat
     return Decision.new(:trade_state_required, nil) unless TRADE_STATES.include?(state)
     return Decision.new(state.to_sym, 0.to_d) unless state == "held"
 
-    due_on = parse_date(answer["hawl_due_on"])
+    due_on = hawl_due_on(answer, date: date)
     return Decision.new(:hawl_required, nil) unless due_on
     return Decision.new(:hawl_incomplete, 0.to_d) if due_on > date
 

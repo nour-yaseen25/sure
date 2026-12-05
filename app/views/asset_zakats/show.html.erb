@@ -21,7 +21,7 @@
 
   <% contributions = @assessment.contributions %>
   <% recorded = @assessment.rows.filter_map(&:recorded_value) %>
-  <% exempt = @assessment.rows.count { |row| %i[personal rental business non_exchange changed sold].include?(row.decision.status) } %>
+  <% exempt = @assessment.rows.count { |row| AssetZakat::Assessment::EXEMPT_STATUSES.include?(row.decision.status) } %>
   <% pending = @assessment.rows.count { |row| row.decision.wealth.nil? } %>
   <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
     <% {
@@ -60,47 +60,7 @@
     </section>
   <% end %>
 
-  <details class="rounded-xl border border-primary bg-container p-4">
-    <summary class="cursor-pointer font-medium"><%= t("asset_zakats.breakdown") %></summary>
-    <% {
-      confirmed_trade: contributions.size, exempt: exempt, pending: pending,
-      incomplete_hawl: @assessment.rows.count { |row| row.decision.status == :hawl_incomplete }
-    }.each do |key, count| %>
-      <div class="mt-2 grid gap-1 sm:grid-cols-3 sm:items-center">
-        <span><%= t("asset_zakats.metrics.#{key}") %></span>
-        <meter class="w-full" min="0" max="<%= [@assessment.rows.size, 1].max %>" value="<%= count %>" aria-label="<%= t("asset_zakats.metrics.#{key}") %>"></meter>
-        <span><%= count %></span>
-      </div>
-    <% end %>
-  </details>
-
-  <details class="rounded-xl border border-primary bg-container p-4">
-    <summary class="cursor-pointer font-medium"><%= t("asset_zakats.history") %></summary>
-    <% max_value = @history.map { |assessment| assessment.rows.filter_map(&:recorded_value).sum }.max %>
-    <p class="mt-2 text-sm text-secondary"><%= t("asset_zakats.history_hint") %></p>
-    <div id="asset-zakat-history" class="divide-y divide-primary">
-      <% @history.each do |assessment| %>
-        <% groups = assessment.history_values %>
-        <div class="space-y-2 py-3">
-          <time class="font-medium" datetime="<%= assessment.date.iso8601 %>"><%= l(assessment.date) %></time>
-          <% %i[observed carried reference].each do |kind| %>
-            <% rows = groups.fetch(kind, []) %>
-            <% next if rows.empty? %>
-            <% amount = rows.sum(&:recorded_value) %>
-            <% label = t("asset_zakats.history_kind.#{kind}") %>
-            <div class="grid gap-1 text-sm sm:grid-cols-3 sm:items-center">
-              <span><%= label %> · <%= rows.size %></span>
-              <meter class="w-full privacy-sensitive" min="0" max="<%= [max_value, 1].max %>" value="<%= [amount, 0].max %>" aria-label="<%= label %>"></meter>
-              <span class="privacy-sensitive"><%= format_money(Money.new(amount, assessment.currency)) %></span>
-            </div>
-          <% end %>
-          <% if (missing = groups.fetch(:missing, []).size).positive? %>
-            <p class="text-sm text-secondary"><%= t("asset_zakats.history_missing", count: missing) %></p>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-  </details>
+  <%= render "asset_zakats/breakdown", assessment: @assessment %>
 
   <% AssetZakat::ACCOUNT_TYPES.each do |type| %>
     <section class="space-y-3">
@@ -110,7 +70,7 @@
         <p class="text-sm text-secondary"><%= t("asset_zakats.empty") %></p>
       <% end %>
       <% rows.each do |row| %>
-        <%= render "asset_zakats/asset", row: row, assessment: @assessment %>
+        <%= render "asset_zakats/asset", row: row, assessment: @assessment, saved: @saved[row.account.id].present? %>
       <% end %>
     </section>
   <% end %>

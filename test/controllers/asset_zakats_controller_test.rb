@@ -52,4 +52,29 @@ class AssetZakatsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to asset_zakat_path(date: @date)
     assert_equal "rental", @user.reload.preferences.dig("asset_zakat", @date.iso8601, @property.id, "purpose")
   end
+
+  test "later assessments reuse acquisition facts and Hawl start without copying date-specific evidence" do
+    sign_in @user
+    first = @date - 1
+    start = (@date - 360).iso8601
+    patch asset_zakat_path(date: first), params: {
+      account_id: @property.id, answer: { purpose: "resale", ownership_percent: "50",
+        acquisition: "exchange", trade_state: "held", hawl_started_on: start, appraisal_amount: "100000" }
+    }
+
+    get asset_zakat_path(date: @date)
+    assert_includes response.body, "Reused from an earlier assessment"
+    assert_includes response.body, "Confirm whether this asset remained held for resale"
+    patch asset_zakat_path(date: @date), params: {
+      account_id: @property.id, answer: { trade_state: "held", ownership_percent: "25" }
+    }
+    dates = @user.reload.preferences.fetch("asset_zakat")
+    later = dates.fetch(@date.iso8601).fetch(@property.id)
+    assert_equal "resale", later.fetch("purpose")
+    assert_equal "exchange", later.fetch("acquisition")
+    assert_equal start, later.fetch("hawl_started_on")
+    assert_equal "25", later.fetch("ownership_percent")
+    assert_nil later["appraisal_amount"]
+    assert_equal "50", dates.fetch(first.iso8601).fetch(@property.id).fetch("ownership_percent")
+  end
 end

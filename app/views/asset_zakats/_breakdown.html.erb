@@ -1,0 +1,25 @@
+<%# locals: (assessment:) %>
+<%= render DS::Card.new(class: "min-w-0 gap-3") do %>
+  <h2 class="font-medium text-primary"><%= t("asset_zakats.breakdown") %></h2>
+  <% buckets = assessment.breakdown %>
+  <% colors = { eligible: "var(--color-link)", exempt: "var(--color-success)", other_owners: "var(--color-gray)", unresolved: "var(--color-warning)" } %>
+  <% segments = buckets.filter_map { |key, amount| { id: key, name: t("asset_zakats.buckets.#{key}"), amount: amount.to_f, color: colors.fetch(key) } if amount.positive? } %>
+  <div class="grid items-center gap-4 sm:grid-cols-2">
+    <% if segments.any? %>
+      <div class="privacy-sensitive relative mx-auto h-40 w-full max-w-40" aria-hidden="true"
+        data-controller="donut-chart" data-donut-chart-segments-value="<%= segments.to_json %>">
+        <div class="absolute inset-0" data-donut-chart-target="chartContainer"></div>
+        <div class="hidden" data-donut-chart-target="contentContainer"><div data-donut-chart-target="defaultContent"></div></div>
+      </div>
+    <% end %>
+    <dl class="space-y-2 text-sm">
+      <% buckets.each do |kind, amount| %>
+        <div class="flex justify-between gap-2">
+          <dt><%= t("asset_zakats.buckets.#{kind}") %></dt>
+          <dd class="privacy-sensitive"><%= amount.positive? ? format_money(Money.new(amount, assessment.currency)) : "—" %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+  <p class="text-sm text-secondary"><%= t("asset_zakats.breakdown_hint") %></p>
+<% end %>
