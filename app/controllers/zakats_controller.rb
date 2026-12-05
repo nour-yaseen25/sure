@@ -45,6 +45,7 @@ class ZakatsController < ApplicationController
     def automatic_form(attributes)
       # Legacy overrides and submitted hidden fields never enter the normal flow.
       choices = attributes.slice("assessment_date", "currency", "ownership", "eligibility", "history_confirmed")
+      choices["ownership"] = choices["ownership"].compact_blank if choices["ownership"].is_a?(Hash)
       Zakat::AssessmentForm.new(choices.merge("currency" => choices["currency"].presence || Current.family.currency))
     end
 
