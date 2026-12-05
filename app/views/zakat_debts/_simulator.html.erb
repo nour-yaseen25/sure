@@ -1,0 +1,16 @@
+<%= render DS::Card.new do %>
+  <details data-controller="debt-simulator" data-debt-simulator-gross-value="<%= @debts.gross&.to_s("F") %>" data-debt-simulator-nisab-value="<%= @debts.nisab&.to_s("F") %>" data-debt-simulator-currency-value="<%= @form.currency %>" data-debt-simulator-locale-value="<%= I18n.locale %>" data-debt-simulator-precision-value="<%= Money::Currency.new(@form.currency).default_precision %>" data-debt-simulator-below-value="<%= t("zakat.debts.below") %>">
+    <summary class="cursor-pointer font-medium text-primary"><%= t("zakat.debts.simulator") %></summary>
+    <p class="text-sm text-secondary my-3"><%= t("zakat.debts.hypothetical") %></p>
+    <% if @debts.gross && @debts.nisab&.positive? %>
+      <label class="text-sm text-primary" for="debt-simulation"><%= t("zakat.debts.simulated_deduction") %></label>
+      <input id="debt-simulation" class="w-full my-4 accent-current" type="range" min="0" max="<%= @debts.gross.to_s("F") %>" step="<%= (BigDecimal('10') ** -Money::Currency.new(@form.currency).default_precision).to_s('F') %>" value="0" data-debt-simulator-target="slider" data-action="input->debt-simulator#update">
+      <input type="number" aria-label="<%= t("zakat.debts.simulated_deduction") %>" min="0" max="<%= @debts.gross.to_s("F") %>" step="any" value="0" class="rounded-lg border border-primary bg-container text-primary p-2" data-debt-simulator-target="amount" data-action="input->debt-simulator#edit">
+      <div class="grid grid-cols-2 @lg:grid-cols-3 gap-4 my-4" aria-live="polite">
+        <% %w[gross deduction adjusted nisab before after difference].each do |key| %><div><p class="text-xs text-secondary"><%= t("zakat.debts.sim.#{key}") %></p><p class="font-medium text-primary privacy-sensitive" data-debt-simulator-target="<%= key %>">—</p></div><% end %>
+      </div>
+      <p class="text-sm text-secondary" data-debt-simulator-target="status"></p>
+      <button type="button" class="text-sm underline text-primary mt-3" data-action="debt-simulator#reset"><%= t("zakat.debts.reset") %></button>
+    <% else %><p class="text-sm text-secondary"><%= t("zakat.debts.unavailable") %></p><% end %>
+  </details>
+<% end %>
