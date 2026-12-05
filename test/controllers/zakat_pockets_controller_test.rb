@@ -38,6 +38,30 @@ class ZakatPocketsControllerTest < ActionDispatch::IntegrationTest
     assert_nil Zakat::CashAssessment.new(user: @user, form: Zakat::AssessmentForm.new(currency: "USD")).calculate.estimate
   end
 
+  test "future personal deadlines recalculate savings and leave reservation dates non-future" do
+    create_plan
+    pocket = Zakat::Pocket.find_by!(user: @user)
+    reservation = pocket.reservations.create!(amount: 250, currency: "USD", reserved_on: Date.current, request_key: SecureRandom.uuid)
+    before = [ Account.count, Entry.count, Balance.count, Transaction.count, reservation.attributes, @user.reload.preferences.deep_dup ]
+    deadline = Date.current.advance(months: 4)
+    patch zakat_pocket_path, params: { pocket: { target_date: deadline.iso8601, frequency: "monthly", lock_version: pocket.reload.lock_version } }
+    assert_response :redirect
+    assert_equal deadline, pocket.reload.target_date
+    assert_equal "personal", pocket.date_source
+    assert_equal BigDecimal("237.5"), pocket.suggested(BigDecimal("1200"))
+    get zakat_pocket_path
+    assert_select "input[name='pocket[target_date]'][max='#{(Date.current + 100.years).iso8601}']"
+    assert_select "input[name='reservation[reserved_on]'][max='#{Date.current.iso8601}']"
+    patch zakat_pocket_path, params: { pocket: { frequency: "weekly", lock_version: pocket.reload.lock_version } }
+    assert_response :redirect
+    expected = (BigDecimal("950") / ((deadline - Date.current).to_f / 7).ceil).ceil(2)
+    assert_equal expected, pocket.reload.suggested(BigDecimal("1200"))
+    post zakat_pocket_reservations_path, params: { reservation: { amount: "100", reserved_on: Date.tomorrow.iso8601, request_key: SecureRandom.uuid } }
+    assert_equal 250, pocket.reload.reserved
+    assert_equal 1, pocket.reservations.count
+    assert_equal before, [ Account.count, Entry.count, Balance.count, Transaction.count, reservation.reload.attributes, @user.reload.preferences ]
+  end
+
   test "reservations are idempotent persistent editable removable and cannot mutate financial records" do
     create_plan
     pocket = Zakat::Pocket.find_by!(user: @user)
