@@ -75,6 +75,8 @@ module Assistant
         Function::GetRecurringTransactions,
         Function::GetUncategorizedTransactions,
         Function::GetAccounts,
+        Function::GetZakatReport,
+        Function::UpdateZakatAnswer,
         Function::GetHoldings,
         Function::GetBalanceSheet,
         Function::GetIncomeStatement,
