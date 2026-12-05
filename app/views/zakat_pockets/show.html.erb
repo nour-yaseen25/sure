@@ -13,7 +13,7 @@
       <%= styled_form_with model: @pocket, scope: :pocket, url: zakat_pocket_path, data: { turbo: false }, class: "space-y-4" do |f| %>
         <p class="text-sm text-secondary"><%= @pocket.currency %> · <%= t(@reliable_date ? "zakat.pocket.hawl_date" : "zakat.pocket.personal_date") %></p>
         <%= f.select :frequency, %w[weekly monthly].map { |v| [t("zakat.pocket.#{v}"),v] }, { label: t("zakat.pocket.frequency") } %>
-        <%= f.date_field :target_date, label: t("zakat.pocket.target_date"), min: Date.current.iso8601, required: true %>
+        <%= f.date_field :target_date, label: t("zakat.pocket.target_date"), help_text: t("zakat.pocket.personal_date"), min: Date.current.iso8601, max: (Date.current + 100.years).iso8601, required: true %>
         <%= f.submit t("zakat.pocket.create") %>
       <% end %>
     <% end %>
@@ -58,7 +58,7 @@
           <%= f.hidden_field :lock_version %>
           <p class="text-sm text-secondary"><%= @pocket.currency %> · <%= t("zakat.pocket.currency_fixed") %></p>
           <%= f.select :frequency, %w[weekly monthly].map { |v| [t("zakat.pocket.#{v}"),v] }, { label: t("zakat.pocket.frequency") } %>
-          <%= f.date_field :target_date, label: t("zakat.pocket.target_date"), required: true %>
+          <%= f.date_field :target_date, label: t("zakat.pocket.target_date"), help_text: t("zakat.pocket.personal_date"), min: "1900-01-01", max: (Date.current + 100.years).iso8601, required: true %>
           <%= f.select :status, %w[active paused].map { |v| [t("zakat.pocket.#{v}"),v] }, { label: t("zakat.pocket.status") } %>
           <%= f.submit t("zakat.pocket.save") %>
         <% end %>
