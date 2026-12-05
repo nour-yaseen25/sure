@@ -1,12 +1,12 @@
 <% date = @navigation_date || @date || @form&.assessment_date %>
 <% overview_path = zakat_path(date: date&.iso8601) %>
 <nav class="flex flex-wrap gap-2" aria-label="<%= t("zakat.title") %>">
-  <%= render DS::Link.new(text: t("zakat.pocket.overview"), href: overview_path, variant: controller_name == "zakats" ? :primary : :ghost, icon: "chart-no-axes-combined") %>
-  <%= render DS::Link.new(text: t("zakat.integration.cash"), href: "#{overview_path}#zakat-cash", variant: :ghost) %>
+  <%= render DS::Link.new(text: t("zakat.pocket.overview"), href: overview_path, variant: controller_name == "zakats" && action_name == "show" ? :primary : :ghost, icon: "chart-no-axes-combined") %>
+  <%= render DS::Link.new(text: t("zakat.integration.cash"), href: cash_zakat_path(date: date&.iso8601, currency: Current.family.currency), variant: controller_name == "zakats" && action_name == "cash" ? :primary : :ghost) %>
   <% if preview_features_enabled? %>
     <%= render DS::Link.new(text: t("zakat.integration.investments"), href: investment_zakat_path(date: date&.iso8601), variant: controller_name == "investment_zakats" ? :primary : :ghost) %>
   <% end %>
   <%= render DS::Link.new(text: t("asset_zakats.title"), href: asset_zakat_path(date: date&.iso8601), variant: controller_name == "asset_zakats" ? :primary : :ghost) %>
   <%= render DS::Link.new(text: t("zakat.pocket.title"), href: zakat_pocket_path, variant: controller_name == "zakat_pockets" ? :primary : :ghost, icon: "wallet") %>
-  <%= render DS::Link.new(text: t("zakat.time.title"), href: "#{overview_path}#zakat-time-machine", variant: :ghost) %>
+  <%= render DS::Link.new(text: t("zakat.time.title"), href: "#{cash_zakat_path(date: date&.iso8601, currency: Current.family.currency)}#zakat-time-machine", variant: :ghost) %>
 </nav>

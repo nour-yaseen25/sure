@@ -7,8 +7,8 @@
         "title": "Combined Zakat preview",
         "method": "Shafi‘i trade and investment rules with the Cash continuous-Nisab preview. Assessment date %{date} · %{currency}.",
         "synthetic": "The Cash assessment uses a synthetic USD 100 per gram gold series and a synthetic cash balance for this demo date.",
-        "confirmed": "Wealth with confirmed module evidence",
-        "confirmed_hint": "Cash with completed Hawl, confirmed investment positions, and qualifying trade assets.",
+        "confirmed": "Total known zakatable wealth",
+        "confirmed_hint": "Confirmed Cash with completed Hawl, qualifying Investments, and eligible trade assets only.",
         "estimated": "Additional estimated wealth",
         "estimated_hint": "Shown separately from confirmed wealth.",
         "preview": "Contribution on confirmed wealth",
@@ -19,7 +19,45 @@
           "cash": "Cash evidence or Hawl",
           "assets": "Property and Vehicle evidence",
           "receipts": "brokerage cash, dividends, or rental and sale receipts",
-          "investments": "Investment evidence or Hawl"
+          "investments": "Investment evidence or Hawl",
+          "crypto": "Crypto is not assessed by the current Zakat previews",
+          "other_assets": "Other assets are not assessed by the current Zakat previews"
+        }
+      },
+      "overview": {
+        "title": "Zakat Overview",
+        "cash_title": "Cash Zakat",
+        "subtitle": "A date-aligned summary of the existing Cash, Investment, Property, and Vehicle assessments.",
+        "assess": "Update date",
+        "status_title": "Nisab and Hawl status",
+        "nisab_unavailable": "A valid gold quote or required exchange rate is missing.",
+        "nisab_met": "Known confirmed wealth is at or above Nisab.",
+        "nisab_incomplete": "Cannot confirm the combined Nisab comparison while information is missing.",
+        "nisab_not_met": "Known confirmed wealth is below Nisab.",
+        "hawl_scope": "This Hawl status is for Cash evidence; other categories use their own evidence.",
+        "missing_title": "Missing information",
+        "no_missing": "No missing evidence was identified in the supported categories for this date.",
+        "preview_disclaimer": "This is an assessment preview, not a final payable Zakat amount. Excluded categories, debts, and unresolved evidence can change the result.",
+        "categories_title": "Category assessments",
+        "category_wealth": "Assessed zakatable wealth",
+        "category_zakat": "Zakat contribution preview",
+        "card_action": "Open this assessment for the selected date",
+        "estimated_zakat": "Estimated Zakat (preview)",
+        "categories": {
+          "cash": "Cash",
+          "investments": "Investments",
+          "property": "Properties",
+          "vehicle": "Vehicles"
+        },
+        "statuses": {
+          "review": "Needs review",
+          "below_nisab": "Below Nisab",
+          "assessed": "Assessed preview",
+          "provisional": "Provisional preview",
+          "estimated": "Estimated",
+          "not_due": "No contribution currently due",
+          "not_assessed": "No records to assess",
+          "unavailable": "Unavailable"
         }
       },
       "title": "Zakat",
@@ -122,7 +160,8 @@
         "hawl": "Confirm the lunar Hawl before calculating an illustrative amount.",
         "no_accounts": "No cash accounts are available for this assessment.",
         "review": "Review unresolved accounts: confirm ownership and eligibility, complete synchronization, and check balance history and FX coverage.",
-        "gold": "A valid dated gold quote and any required FX rate are missing. No Nisab or final amount is guessed."
+        "gold": "A valid dated gold quote and any required FX rate are missing. No Nisab or final amount is guessed.",
+        "no_eligible_cash": "No cash account is currently included. Review ownership and eligibility in the Cash assessment."
       },
       "review_reasons": {
         "ownership": "Confirm your actual ownership.",
@@ -297,6 +336,8 @@
         "simulation_error": "A simulation needs reliable current ownership and market data.",
         "actual": "Actual Cash Zakat preview: %{amount}. See Overview for its historical evidence.",
         "actual_unavailable": "Actual Cash Zakat is not established. This savings target is a separate planning projection.",
+        "invalid_assessment": "The current Cash assessment has invalid settings. Review the assessment date and reporting currency.",
+        "review_cash": "Review Cash assessment",
         "date_review": "Current Hawl evidence no longer supports the previously suggested date. It is retained as a savings deadline, not a confirmed religious due date.",
         "saved": "%{percent} saved"
       },

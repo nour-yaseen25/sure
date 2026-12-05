@@ -7,7 +7,7 @@
   <div class="mt-3 grid grid-cols-1 gap-3 @md:grid-cols-2 @xl:grid-cols-3">
     <%= render "zakats/metric", label: t("zakat.integration.confirmed"), value: zakat_money(@combined.confirmed_wealth), hint: t("zakat.integration.confirmed_hint") %>
     <%= render "zakats/metric", label: t("zakat.integration.estimated"), value: zakat_money(@combined.estimated_wealth), hint: t("zakat.integration.estimated_hint") %>
-    <%= render "zakats/metric", label: t("zakat.integration.preview"), value: zakat_money(@combined.confirmed_preview), hint: t("zakat.integration.preview_hint") %>
+    <%= render "zakats/metric", label: t("zakat.overview.estimated_zakat"), value: zakat_money(@combined.estimated_zakat), hint: t("zakat.integration.preview_hint") %>
   </div>
   <% if @combined.unresolved.any? %>
     <p class="mt-3 text-sm text-secondary"><%= t("zakat.integration.unresolved", items: @combined.unresolved.map { |item| t("zakat.integration.pending.#{item}") }.to_sentence) %></p>

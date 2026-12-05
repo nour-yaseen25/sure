@@ -1,7 +1,6 @@
 <%= turbo_frame_tag "zakat-results" do %>
   <% if @form.errors.empty? %>
     <div class="space-y-4" aria-live="polite">
-      <%= render "zakats/combined" if @combined %>
       <div class="grid grid-cols-1 @md:grid-cols-3 gap-3">
         <%= render "metric", label: t("zakat.ui.eligible_cash"), value: zakat_money(@assessment.rows.any? { |r| r.status == :included } || (@assessment.rows.any? && @assessment.rows.all? { |r| r.status == :excluded }) ? @assessment.total : nil), hint: t(@assessment.rows.any? { |r| r.status == :review } ? "zakat.partial_total" : "zakat.ui.cash_hint") %>
         <%= render "metric", label: t("zakat.ui.current_nisab"), value: zakat_money(@assessment.nisab), hint: t(@assessment.nisab ? "zakat.nisab_hint" : "zakat.ui.market_pending") %>

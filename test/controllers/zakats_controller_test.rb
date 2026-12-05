@@ -14,11 +14,36 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
   test "page renders Sure components in English and Arabic" do
     get zakat_path(locale: "en")
     assert_response :success
+    assert_select "h1", text: "Zakat Overview"
+    assert_select "form#zakat-cash", count: 0
+    get cash_zakat_path(locale: "en")
+    assert_response :success
     assert_select "h1", text: "Zakat"
     assert_select "form[action=?]", zakat_path
     get zakat_path(locale: "ar")
     assert_response :success
     assert_select "[dir=rtl]"
+  end
+
+  test "overview category cards preserve the selected assessment date and link to details" do
+    date = Date.current - 7.days
+    @user.family.accounts.create!(owner: @user, name: "Unassessed crypto", currency: "USD",
+      balance: 1_000, accountable: Crypto.new(subtype: "wallet"))
+    get zakat_path(locale: "en", date: date.iso8601)
+    assert_response :success
+    assert_select "a[data-category='cash'][href=?]", cash_zakat_path(locale: "en", date: date, currency: @user.family.currency)
+    assert_select "a[data-category='investments'][href=?]", investment_zakat_path(locale: "en", date: date)
+    assert_select "a[data-category='property'][href=?]", asset_zakat_path(locale: "en", date: date, anchor: "asset-zakat-property")
+    assert_select "a[data-category='vehicle'][href=?]", asset_zakat_path(locale: "en", date: date, anchor: "asset-zakat-vehicle")
+    assert_includes response.body, I18n.t("zakat.overview.preview_disclaimer")
+    assert_includes response.body, I18n.t("zakat.integration.pending.crypto")
+  end
+
+  test "overview reports invalid assessment dates instead of rendering incomplete totals" do
+    get zakat_path(locale: "en", date: "not-a-date")
+    assert_response :success
+    assert_select "[role=alert]"
+    assert_select "[data-category]", count: 0
   end
 
   test "saves only personal preferences and preserves financial records" do
@@ -68,12 +93,12 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
       "provider" => "Metals.Dev", "source" => "https://metals.dev/docs", "retrieved_at" => Time.current.iso8601 }
     ClimateControl.modify(METALS_DEV_API_KEY: "test-only") do
       Zakat::GoldQuote.expects(:fetch).once.returns(Zakat::GoldQuote::Result.new(data: data, error: nil))
-      get zakat_path
+      get cash_zakat_path
       assert_response :success
       assert_select "turbo-frame#zakat-results"
       assert_select "p", text: "$500.00", count: 0
       perform_enqueued_jobs only: ZakatMarketDataRefreshJob
-      get zakat_path, headers: { "Turbo-Frame" => "zakat-results" }
+      get cash_zakat_path, headers: { "Turbo-Frame" => "zakat-results" }
       assert_response :success
       assert_select "p", text: "$500.00", count: 0
       assert_select "p", text: "$8,500.00"
@@ -102,7 +127,7 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
         "data" => { "price_per_gram" => "130", "currency" => "USD", "date" => Date.current.iso8601,
           "provider" => "Metals.Dev", "source" => "https://metals.dev/docs", "retrieved_at" => Time.current.iso8601 } })
       Zakat::GoldQuote.expects(:fetch).never
-      get zakat_path
+      get cash_zakat_path
       assert_response :success
       assert_select "p", text: Money.new(40_000, "EUR").format
       assert_select "p", text: Money.new(8840, "EUR").format
@@ -117,7 +142,7 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
         "ownership" => { "old-choice" => "40" }, "eligibility" => {} }
     end
     ClimateControl.modify(METALS_DEV_API_KEY: nil) do
-      get zakat_path
+      get cash_zakat_path
       assert_response :success
       assert_select "select[name='zakat[gold_mode]']", count: 0
       assert_select "input[name='zakat[gold_price]'][min]", count: 0
@@ -156,7 +181,7 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
       Zakat::MarketData.store.write(key, { "expires_at" => 1.hour.from_now.iso8601,
         "data" => { "price_per_gram" => "100", "currency" => "USD", "date" => date.iso8601,
           "provider" => "Metals.Dev", "source" => "https://metals.dev/docs", "retrieved_at" => Time.current.iso8601 } })
-      get zakat_path, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      get cash_zakat_path, headers: { "Accept" => "text/vnd.turbo-stream.html" }
       assert_response :success
       assert_select "turbo-stream[action=replace][target=zakat-results]"
       assert_select "turbo-stream[action=replace][target=zakat-details]"
@@ -181,7 +206,7 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
   end
   test "normal interface exposes only automatic choices with sensible defaults" do
     %w[en ar].each do |locale|
-      get zakat_path(locale: locale)
+      get cash_zakat_path(locale: locale)
       assert_response :success
       %w[policy gold_mode gold_price gold_unit gold_date gold_source hawl_confirmed history_start_date].each do |field|
         assert_select "[name='zakat[#{field}]']", count: 0
@@ -207,7 +232,7 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
         "hawl_confirmed" => true, "history_confirmed" => true, "history_start_date" => Date.current.iso8601,
         "ownership" => { account.id => "100" }, "eligibility" => choices }
     end
-    get zakat_path(locale: "en")
+    get cash_zakat_path(locale: "en")
     assert_response :success
     assert_select "input[name='zakat[history_confirmed]'][checked]", count: 0
     assert_select "turbo-frame#zakat-results p", text: /Confirm historical ownership and eligibility/

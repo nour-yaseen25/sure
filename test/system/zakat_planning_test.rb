@@ -30,7 +30,7 @@ class ZakatPlanningTest < ApplicationSystemTestCase
   end
 
   test "chart ranges keyboard tooltip and missing evidence render without changing assessment" do
-    visit zakat_url(locale: "en")
+    visit cash_zakat_url(locale: "en")
     assert_selector "[data-zakat-time-machine-target=canvas] svg path", minimum: 2
     assert_text "Zakat Time Machine"
     assert_text "$750.00"
@@ -43,7 +43,7 @@ class ZakatPlanningTest < ApplicationSystemTestCase
     assert_text "$750.00"
     page.save_screenshot(Rails.root.join("tmp/screenshots/zakat-time-machine.png"))
     @gold.reject! { |date, _| date.between?(@start+20, @start+30) }
-    visit zakat_url(locale: "en")
+    visit cash_zakat_url(locale: "en")
     assert_text "Insufficient historical data"
     assert_no_text "$750.00"
     assert_selector "[data-zakat-time-machine-target=canvas] svg"

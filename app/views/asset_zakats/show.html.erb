@@ -64,7 +64,7 @@
   <%= render "asset_zakats/breakdown", assessment: @assessment %>
 
   <% AssetZakat::ACCOUNT_TYPES.each do |type| %>
-    <section class="space-y-3">
+    <section id="asset-zakat-<%= type.downcase %>" class="space-y-3">
       <h2 class="text-lg font-semibold"><%= t("asset_zakats.groups.#{type}") %></h2>
       <% rows = @assessment.rows.select { |row| row.account.accountable_type == type } %>
       <% if rows.empty? %>

@@ -1,6 +1,7 @@
 <%= turbo_frame_tag "zakat-pocket-summary" do %>
   <div class="space-y-4" aria-live="polite">
-  <%= render DS::Alert.new(message: t("zakat.pocket.states.#{@projection.status}"), variant: @projection.status == :ready ? :info : :warning) %>
+    <%= render DS::Alert.new(message: t("zakat.pocket.states.#{@projection.status}"), variant: @projection.status == :ready ? :info : :warning) %>
+    <%= render "unavailable_reasons" if @projection.status == :unavailable %>
     <% target = @projection.target %>
     <% money = ->(amount) { amount.nil? ? "—" : Money.new(amount, @pocket.currency).format } %>
     <div class="grid grid-cols-1 @md:grid-cols-3 gap-3">

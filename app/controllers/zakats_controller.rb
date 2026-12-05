@@ -3,17 +3,14 @@ class ZakatsController < ApplicationController
   before_action :require_non_guest!, only: :create
 
   def show
-    settings = Current.user.preferences&.fetch("cash_zakat_v1", {}) || {}
-    if params[:date].is_a?(String) && params[:date] != settings["assessment_date"]
-      settings = settings.merge("assessment_date" => params[:date], "history_confirmed" => false)
-    end
-    @form = automatic_form(settings.compact)
-    # A previous custom start date cannot confirm the newly automatic period.
-    @form.history_confirmed = false if settings["history_start_date"].present?
-    prepare_assessment
+    load_assessment(currency: Current.family.currency)
+  end
+
+  def cash
+    load_assessment
     respond_to do |format|
-      format.html
-      format.turbo_stream
+      format.html { render :cash }
+      format.turbo_stream { render :cash }
     end
   end
 
@@ -34,10 +31,24 @@ class ZakatsController < ApplicationController
       Current.user.with_locked_preferences { |prefs| prefs["cash_zakat_v1"] = @form.settings }
     end
     prepare_assessment
-    render :show, status: @form.errors.empty? ? :ok : :unprocessable_entity
+    @navigation_date = @form.assessment_date
+    render :cash, status: @form.errors.empty? ? :ok : :unprocessable_entity
   end
 
   private
+    def load_assessment(currency: nil)
+      settings = Current.user.preferences&.fetch("cash_zakat_v1", {}) || {}
+      if params[:date].is_a?(String) && params[:date] != settings["assessment_date"]
+        settings = settings.merge("assessment_date" => params[:date], "history_confirmed" => false)
+      end
+      settings = settings.merge("currency" => params[:currency]) if params[:currency].is_a?(String)
+      settings = settings.merge("currency" => currency) if currency
+      @form = automatic_form(settings.compact)
+      @form.history_confirmed = false if settings["history_start_date"].present?
+      @navigation_date = @form.assessment_date
+      prepare_assessment
+    end
+
     def assessment_params
       params.require(:zakat).permit(:assessment_date, :currency, :history_confirmed, ownership: {}, eligibility: {}).to_h
     end

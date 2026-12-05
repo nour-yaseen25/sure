@@ -6,7 +6,7 @@ class ZakatsTest < ApplicationSystemTestCase
   end
 
   test "market result refresh preserves unsaved ownership fields" do
-    visit zakat_url(locale: "en")
+    visit cash_zakat_url(locale: "en")
     input = find("input[name^='zakat[ownership]']", match: :first)
     input.set("43.5")
     page.execute_script("document.querySelector('turbo-frame#zakat-results').dataset.beforeRefresh = 'true'")
@@ -20,7 +20,7 @@ class ZakatsTest < ApplicationSystemTestCase
   end
 
   test "cash preview renders at desktop and mobile widths" do
-    visit zakat_url(locale: "en")
+    visit cash_zakat_url(locale: "en")
     assert_selector "h1", text: "Zakat"
     assert_text "Review your accounts"
     assert_no_selector "details#zakat-advanced"
@@ -34,7 +34,7 @@ class ZakatsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Zakat"
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Page must not overflow horizontally"
     page.save_screenshot(Rails.root.join("tmp/screenshots/zakat-mobile.png"))
-    visit zakat_url(locale: "ar")
+    visit cash_zakat_url(locale: "ar")
     assert_selector "[dir=rtl]"
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Arabic must not overflow"
     page.save_screenshot(Rails.root.join("tmp/screenshots/zakat-arabic.png"))
@@ -64,18 +64,31 @@ class ZakatsTest < ApplicationSystemTestCase
         "data" => { "price_per_gram" => "100", "currency" => "USD", "date" => date.iso8601,
           "provider" => "Metals.Dev", "source" => "https://metals.dev/docs", "retrieved_at" => Time.current.iso8601 } })
       page.driver.browser.manage.window.resize_to(1600, 1100)
-      visit zakat_url(locale: "en")
+      visit cash_zakat_url(locale: "en")
       assert_selector "[role=progressbar][aria-label='Hijri year progress'][aria-valuenow='100']"
       assert_text "$1,250.00"
       assert_text "Hawl completed under the preview policy"
       page.save_screenshot(Rails.root.join("tmp/screenshots/zakat-completed.png"))
       gold.reject! { |day, _| day.between?(start + 30, start + 40) }
-      visit zakat_url(locale: "en")
+      visit cash_zakat_url(locale: "en")
       assert_text "Insufficient historical data"
       assert_no_selector "[role=progressbar][aria-label='Hijri year progress']"
       assert_no_text "$1,250.00"
     end
   ensure
     Zakat::MarketData.test_store = nil
+  end
+
+  test "unified overview shows all category links at its selected date without horizontal overflow" do
+    date = Date.current - 7.days
+    visit zakat_url(locale: "en", date: date.iso8601)
+    assert_selector "h1", text: "Zakat Overview"
+    assert_selector "a[data-category='cash'][href*='date=#{date.iso8601}']"
+    assert_selector "a[data-category='investments'][href*='date=#{date.iso8601}']"
+    assert_selector "a[data-category='property'][href*='date=#{date.iso8601}']"
+    assert_selector "a[data-category='vehicle'][href*='date=#{date.iso8601}']"
+    assert_text "not a final payable Zakat amount"
+    page.driver.browser.manage.window.resize_to(390, 844)
+    assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Overview must not overflow horizontally"
   end
 end
